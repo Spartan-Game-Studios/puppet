@@ -461,7 +461,9 @@ export class Avatar {
 
     this.applyExternal(dt, true);
 
-    this.applyExpressions(face, dt);
+    // A face from VMC (a phone) takes the webcam face's place.
+    const ef = this.external?.face;
+    this.applyExpressions(ef ? { values: ef.values, gaze: ef.gaze } : face, dt);
 
     // Same order as VRM.update(), with physics swapped for the stabilised step.
     const vrm = this.vrm;
@@ -513,7 +515,7 @@ export class Avatar {
     }
   }
 
-  private applyExpressions(face: FaceState | null, dt: number): void {
+  private applyExpressions(face: Pick<FaceState, 'values' | 'gaze'> | null, dt: number): void {
     const em = this.vrm.expressionManager;
     if (!em) return;
     const out = new Map<string, number>();

@@ -11,7 +11,8 @@
  * (x, -y, -z, w), into the avatar's +Z-facing solver space.
  */
 import { Quaternion } from 'three';
-import { normName, VRM0_PRESET_NAMES, type ArkitName } from '../core/blendshapes';
+import { ARKIT_NAMES, gazeFromBlendshapes, mirrorName, normName, VRM0_PRESET_NAMES, type ArkitName, type Blendshapes } from '../core/blendshapes';
+import { mirrorQuat } from '../core/headPose';
 
 export type Transform7 = [number, number, number, number, number, number, number];
 
@@ -80,12 +81,49 @@ export function mapBlends(blends: Record<string, number>, expressionNames: reado
   return out;
 }
 
+/**
+ * A face sent as ARKit blendshapes (VPuppet Link, other perfect-sync phone
+ * apps): it takes the webcam face's place, so it drives perfect-sync and
+ * preset models alike, and the eyes follow its eyeLook values.
+ */
+export interface ExternalFace {
+  values: Blendshapes;
+  gaze: { yaw: number; pitch: number };
+}
+
 /** What the avatar applies from VMC this frame (Avatar.external). */
 export interface ExternalPose {
   /** VRM 1.0 bone name -> local rotation in +Z-facing space. */
   bones: Map<string, Quaternion>;
-  /** Expression name -> weight, when the face region comes from VMC. */
+  /** Expression name -> weight, when the face region comes from VMC (names other than ARKit's). */
   expressions: Map<string, number> | null;
+  /** The ARKit part of a VMC face, when the face region comes from VMC and the sender uses ARKit names. */
+  face: ExternalFace | null;
+}
+
+const ARKIT_BY_NORM = new Map<string, ArkitName>(ARKIT_NAMES.map((a) => [normName(a), a]));
+
+/**
+ * VMC senders send the user's own left and right (a tracker on the left leg
+ * drives LeftUpperLeg; ARKit's eyeBlinkLeft is the user's left eye). With
+ * MIRROR on, the webcam makes the avatar move like the user's reflection, so
+ * received data is mirrored the same way or the regions would disagree: left
+ * and right names swap and rotations reflect across the YZ plane.
+ */
+export function mirrorBoneName(unity: string): string {
+  return unity.startsWith('Left') ? `Right${unity.slice(4)}` : unity.startsWith('Right') ? `Left${unity.slice(5)}` : unity;
+}
+
+/** Split received blends: ARKit-named ones (-> a face) and the rest (-> expressions by name). */
+export function splitBlends(blends: Record<string, number>, mirror: boolean): { arkit: Blendshapes | null; other: Record<string, number> } {
+  let arkit: Blendshapes | null = null;
+  const other: Record<string, number> = {};
+  for (const [name, v] of Object.entries(blends)) {
+    const a = ARKIT_BY_NORM.get(normName(name));
+    if (a && Number.isFinite(v)) (arkit ??= {})[mirror ? mirrorName(a) : a] = Math.min(1, Math.max(0, v));
+    else other[name] = v;
+  }
+  return { arkit, other };
 }
 
 /** Received data older than this no longer drives anything: the regions fall back to the webcam / idle. */
@@ -104,17 +142,30 @@ export class VmcInput {
     return !!this.frame && now - this.receivedAt < STALE_MS;
   }
 
-  /** The pose for the regions set to VMC, or null when there's nothing live to apply. */
-  pose(sources: RegionSources, avatar: { expressionNames: readonly string[]; perfectSync: ReadonlyMap<ArkitName, string>; hasBone(b: string): boolean }, now = performance.now()): ExternalPose | null {
+  /**
+   * The pose for the regions set to VMC, or null when there's nothing live to
+   * apply. `mirror`: the app's MIRROR setting (see mirrorBoneName).
+   */
+  pose(sources: RegionSources, avatar: { expressionNames: readonly string[]; perfectSync: ReadonlyMap<ArkitName, string>; hasBone(b: string): boolean }, now = performance.now(), mirror = false): ExternalPose | null {
     const f = this.frame;
     if (!f || !this.live(now)) return null;
     const bones = new Map<string, Quaternion>();
     for (const [unity, t] of Object.entries(f.bones)) {
-      const b = vrmBoneName(unity);
+      const b = vrmBoneName(mirror ? mirrorBoneName(unity) : unity);
       const r = regionOf(b);
-      if (r && sources[r] === 'vmc' && avatar.hasBone(b)) bones.set(b, fromUnityRotation(t));
+      if (r && sources[r] === 'vmc' && avatar.hasBone(b)) {
+        const q = fromUnityRotation(t);
+        bones.set(b, mirror ? mirrorQuat(q) : q);
+      }
     }
-    const expressions = sources.face === 'vmc' && Object.keys(f.blends).length ? mapBlends(f.blends, avatar.expressionNames, avatar.perfectSync) : null;
-    return bones.size || expressions?.size ? { bones, expressions } : null;
+    let expressions: Map<string, number> | null = null;
+    let face: ExternalFace | null = null;
+    if (sources.face === 'vmc' && Object.keys(f.blends).length) {
+      const { arkit, other } = splitBlends(f.blends, mirror);
+      if (arkit) face = { values: arkit, gaze: gazeFromBlendshapes(arkit) };
+      const named = mapBlends(other, avatar.expressionNames, avatar.perfectSync);
+      if (named.size) expressions = named;
+    }
+    return bones.size || expressions || face ? { bones, expressions, face } : null;
   }
 }

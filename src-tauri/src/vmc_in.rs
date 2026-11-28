@@ -51,6 +51,8 @@ pub struct InStatus {
     pub age_ms: Option<u64>,
     /// Packets per second over the last second or so.
     pub rate: f32,
+    /// The Bonjour name phones see (VPuppet Link finds VPuppet by it), when advertised.
+    pub advertised: Option<String>,
 }
 
 #[derive(Default)]
@@ -170,6 +172,61 @@ pub struct Receiver {
     shared: Arc<Mutex<Shared>>,
     stop: Option<Arc<AtomicBool>>,
     thread: Option<std::thread::JoinHandle<()>>,
+    advert: Option<Advert>,
+}
+
+/// The Bonjour service type VPuppet Link (apps/ios) browses for.
+pub const SERVICE_TYPE: &str = "_vpuppet-vmc._udp.local.";
+
+/// A Bonjour advert for the VMC input, so a phone on the network finds it
+/// without typing an address. Only while listening on the network (`lan`).
+struct Advert {
+    daemon: mdns_sd::ServiceDaemon,
+    fullname: String,
+}
+
+impl Advert {
+    fn start(port: u16) -> Result<(Advert, String), String> {
+        let daemon = mdns_sd::ServiceDaemon::new().map_err(|e| e.to_string())?;
+        let computer = computer_name();
+        let instance = format!("VPuppet on {computer}");
+        let host: String = computer.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+        let info = mdns_sd::ServiceInfo::new(SERVICE_TYPE, &instance, &format!("vpuppet-{host}.local."), "", port, &[("v", "1")][..])
+            .map_err(|e| e.to_string())?
+            .enable_addr_auto();
+        let fullname = info.get_fullname().to_string();
+        daemon.register(info).map_err(|e| e.to_string())?;
+        Ok((Advert { daemon, fullname }, instance))
+    }
+
+    fn stop(self) {
+        if let Ok(rx) = self.daemon.unregister(&self.fullname) {
+            let _ = rx.recv_timeout(Duration::from_millis(500)); // the goodbye packet
+        }
+        let _ = self.daemon.shutdown();
+    }
+}
+
+/// The computer's own name, as people know it ("Atticus's MacBook Pro").
+fn computer_name() -> String {
+    #[cfg(target_os = "macos")]
+    if let Ok(o) = std::process::Command::new("scutil").args(["--get", "ComputerName"]).output() {
+        let s = String::from_utf8_lossy(&o.stdout).trim().to_string();
+        if !s.is_empty() {
+            return s;
+        }
+    }
+    #[cfg(target_os = "windows")]
+    if let Ok(s) = std::env::var("COMPUTERNAME") {
+        return s;
+    }
+    #[cfg(target_os = "linux")]
+    if let Ok(s) = std::fs::read_to_string("/etc/hostname") {
+        if !s.trim().is_empty() {
+            return s.trim().to_string();
+        }
+    }
+    "this computer".into()
 }
 
 impl Receiver {
@@ -202,6 +259,16 @@ impl Receiver {
         // Wake up regularly so a stop request is seen without traffic.
         socket.set_read_timeout(Some(Duration::from_millis(200))).map_err(|e| e.to_string())?;
         self.shared.lock().map_err(|e| e.to_string())?.status.listening = Some(addr);
+        if lan {
+            // Best effort: without it the phone needs the address typed in.
+            match Advert::start(port) {
+                Ok((a, name)) => {
+                    self.advert = Some(a);
+                    self.shared.lock().map_err(|e| e.to_string())?.status.advertised = Some(name);
+                }
+                Err(e) => eprintln!("vmc_in: Bonjour advert failed: {e}"),
+            }
+        }
         let stop = Arc::new(AtomicBool::new(false));
         self.stop = Some(stop.clone());
         let shared = self.shared.clone();
@@ -245,6 +312,9 @@ impl Receiver {
 
     /// Stop listening and wait for the thread (it wakes every 200 ms) so the port is free.
     pub fn stop(&mut self) {
+        if let Some(a) = self.advert.take() {
+            a.stop();
+        }
         if let Some(s) = self.stop.take() {
             s.store(true, Ordering::Relaxed);
         }
@@ -366,5 +436,35 @@ mod tests {
         }
         assert!(r.status().unwrap().sender.unwrap().starts_with("127.0.0.1:"));
         r.stop();
+    }
+
+    /// A phone on the network finds the receiver by Bonjour while `lan` is on,
+    /// and the advert goes away when it stops. Needs multicast on the machine
+    /// (CI runners may not have it): `cargo test -- --ignored bonjour`.
+    #[test]
+    #[ignore]
+    fn bonjour_advert_is_found_and_withdrawn() {
+        let port = 39_871;
+        let mut r = Receiver::default();
+        let st = r.configure(true, port, true).unwrap();
+        let name = st.advertised.expect("advertised");
+        let browser = mdns_sd::ServiceDaemon::new().unwrap();
+        let rx = browser.browse(SERVICE_TYPE).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut found = None;
+        while Instant::now() < deadline && found.is_none() {
+            if let Ok(mdns_sd::ServiceEvent::ServiceResolved(info)) = rx.recv_timeout(Duration::from_millis(200)) {
+                if info.get_fullname().starts_with(&name) {
+                    found = Some(info.get_port());
+                }
+            }
+        }
+        assert_eq!(found, Some(port));
+        r.stop();
+        // Only local listening: no advert.
+        let st = r.configure(true, port, false).unwrap();
+        assert!(st.advertised.is_none());
+        r.stop();
+        let _ = browser.shutdown();
     }
 }

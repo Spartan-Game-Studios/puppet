@@ -7,7 +7,7 @@
  *   const vmcIn = mountVmcIn({ settings, persist, avatar: () => avatar, mount });
  */
 import { t, type Key } from '../i18n';
-import { REGIONS, VmcInput, type Region, type VmcInFrame } from '../vmc/vmcInput';
+import { DEFAULT_SOURCES, REGIONS, VmcInput, type Region, type RegionSources, type VmcInFrame } from '../vmc/vmcInput';
 import { isTauri, vmcInConfigure, vmcInPoll, vmcInStatus, type VmcInStatus } from './platform';
 import type { Settings } from './settings';
 import type { Avatar } from '../scene/avatar';
@@ -40,6 +40,12 @@ const REGION_KEY: Record<Region, Key> = {
   legs: 'vmcin.region.legs',
 };
 
+/** One click per typical setup: body trackers (SlimeVR, mocopi) or a phone face (VPuppet Link). */
+const REGION_PRESETS: Record<'body' | 'phone', RegionSources> = {
+  body: { ...DEFAULT_SOURCES },
+  phone: { face: 'vmc', head: 'vmc', torso: 'webcam', arms: 'webcam', fingers: 'webcam', legs: 'webcam' },
+};
+
 const isLocal = (h: string) => /^(127\.|localhost$|::1$|0\.0\.0\.0$)/.test(h.trim());
 
 export function mountVmcIn(deps: VmcInDeps): VmcIn {
@@ -53,7 +59,12 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
     <label class="check" title="${t('vmcin.lanTitle')}"><input type="checkbox" class="vi-lan" /><span>${t('vmcin.lan')}</span></label>
     <div class="row"><span class="lbl">${t('vcam.state')}</span><span class="val vi-state">-</span></div>
     <div class="row"><span class="lbl">${t('vmcin.got')}</span><span class="val vi-got">-</span></div>
+    <div class="row vi-adv-row" hidden><span class="lbl">${t('vmcin.advertised')}</span><span class="val vi-adv">-</span></div>
     <h3>${t('vmcin.drives')}</h3>
+    <div class="row"><span class="lbl">${t('vmcin.preset')}</span>
+      <div class="seg vi-presets">
+        <button type="button" data-preset="body" title="${t('vmcin.preset.bodyTitle')}">${t('vmcin.preset.body')}</button><button type="button" data-preset="phone" title="${t('vmcin.preset.phoneTitle')}">${t('vmcin.preset.phone')}</button>
+      </div></div>
     ${REGIONS.map(
       (r) => `<div class="row"><span class="lbl">${t(REGION_KEY[r])}</span>
         <div class="seg vi-region" data-region="${r}" role="radiogroup" aria-label="${t(REGION_KEY[r])}">
@@ -66,6 +77,8 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
   const lan = q<HTMLInputElement>('.vi-lan');
   const state = q<HTMLElement>('.vi-state');
   const got = q<HTMLElement>('.vi-got');
+  const advRow = q<HTMLElement>('.vi-adv-row');
+  const adv = q<HTMLElement>('.vi-adv');
 
   let status: VmcInStatus | null = null;
   let error = '';
@@ -95,6 +108,9 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
     state.classList.toggle('state-run', live);
     const f = input.frame;
     got.textContent = f && live ? t('vmcin.counts', { bones: Object.keys(f.bones).length, blends: Object.keys(f.blends).length }) : '-';
+    const name = s.vmcIn.enabled && !error ? status?.advertised : null;
+    advRow.hidden = !name;
+    adv.textContent = name ?? '-';
   }
 
   async function apply(): Promise<void> {
@@ -134,6 +150,13 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
     apply();
   });
   root.addEventListener('click', (e) => {
+    const p = (e.target as HTMLElement).closest<HTMLElement>('.vi-presets button');
+    if (p) {
+      Object.assign(s.vmcIn.regions, REGION_PRESETS[p.dataset.preset as keyof typeof REGION_PRESETS]);
+      deps.persist();
+      refresh();
+      return;
+    }
     const b = (e.target as HTMLElement).closest<HTMLElement>('.vi-region button');
     if (!b) return;
     const r = b.closest<HTMLElement>('.vi-region')!.dataset.region as Region;
@@ -167,7 +190,7 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
           .catch(() => {})
           .finally(() => (polling = false));
       }
-      if (a) a.external = s.vmcIn.enabled && !stopped ? input.pose(s.vmcIn.regions, a) : null;
+      if (a) a.external = s.vmcIn.enabled && !stopped ? input.pose(s.vmcIn.regions, a, performance.now(), s.mirror) : null;
     },
     inject(frame) {
       input.set(frame);
