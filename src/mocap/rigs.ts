@@ -8,7 +8,8 @@
  * Desktop: src-tauri/src/rigs.rs (`<appData>/rigs/<sha256>/rig.<ext>` plus an
  * index). Browser and tests: in memory.
  */
-import { Euler, Quaternion, type Object3D } from 'three';
+import { BufferGeometry, Euler, Float32BufferAttribute, MeshBasicMaterial, Quaternion, Uint16BufferAttribute, type Object3D, type SkinnedMesh } from 'three';
+import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { isTauri } from '../app/platform';
 import { parseClipFile } from '../anim/library';
 import { prepareRig, retargetToRig, toAnimationClip, type RigClip, type RigRootMotion, type RigTarget } from '../anim/retargetToRig';
@@ -184,14 +185,7 @@ export async function exportRigGlb(rig: LoadedRig, clip: RigClip, opts: { name?:
   const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
   const anim = toAnimationClip(clip, opts.name ?? clip.name);
   let root = rig.root;
-  if (opts.skeletonOnly) {
-    root = rig.root.clone(true);
-    const drop: Object3D[] = [];
-    root.traverse((o) => {
-      if ((o as { isMesh?: boolean }).isMesh) drop.push(o);
-    });
-    for (const o of drop) o.removeFromParent();
-  }
+  if (opts.skeletonOnly) root = skeletonOnly(rig.root);
   // Export from the rest pose: put every node back to its rest local first.
   const saved = new Map<Object3D, Quaternion>();
   root.traverse((o) => {
@@ -207,6 +201,32 @@ export async function exportRigGlb(rig: LoadedRig, clip: RigClip, opts: { name?:
   } finally {
     for (const [o, q] of saved) o.quaternion.copy(q);
   }
+}
+
+/**
+ * The rig without its meshes, but still skinned: glTF has no armature without
+ * a skin, so Blender, Unity and Unreal would import the bones as plain empties.
+ * One skinned mesh stays, with a single invisible triangle bound to the hips.
+ */
+function skeletonOnly(src: Object3D): Object3D {
+  const root = SkeletonUtils.clone(src);
+  const meshes: Object3D[] = [];
+  root.traverse((o) => {
+    if ((o as { isMesh?: boolean }).isMesh) meshes.push(o);
+  });
+  const keep = meshes.find((m) => (m as SkinnedMesh).isSkinnedMesh) as SkinnedMesh | undefined;
+  for (const m of meshes) if (m !== keep) m.removeFromParent();
+  if (keep) {
+    const g = new BufferGeometry();
+    g.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0], 3));
+    g.setAttribute('skinIndex', new Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4));
+    g.setAttribute('skinWeight', new Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    keep.geometry = g;
+    keep.material = new MeshBasicMaterial({ visible: false });
+    keep.morphTargetInfluences = undefined;
+    keep.morphTargetDictionary = undefined;
+  }
+  return root;
 }
 
 /** Save bytes where the user picks (desktop), or download them (browser). Returns the path, or null. */
