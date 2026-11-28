@@ -116,7 +116,7 @@ export function findRig(root: Object3D, map?: Map<string, string>): { family: Ri
 }
 
 /** Put a skinned source into its bind pose (the skin's inverse bind matrices); returns false if unskinned. */
-function poseToBind(root: Object3D, nodes: Map<string, Object3D>): boolean {
+export function poseToBind(root: Object3D, nodes: Map<string, Object3D>): boolean {
   const want = new Set(nodes.values());
   let skeleton: Skeleton | null = null;
   root.traverse((o) => {
