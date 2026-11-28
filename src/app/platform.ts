@@ -117,6 +117,8 @@ export interface VmcInStatus {
   sender: string | null;
   age_ms: number | null;
   rate: number;
+  /** The Bonjour name phones see (VPuppet Link), while listening on the network. */
+  advertised: string | null;
 }
 
 export function vmcInConfigure(enabled: boolean, port: number, lan: boolean): Promise<VmcInStatus | null> {

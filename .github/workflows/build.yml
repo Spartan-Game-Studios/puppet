@@ -35,6 +35,15 @@ jobs:
           workspaces: src-tauri
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 
+  # VPuppet Link, the iPhone companion app (apps/ios): the package's tests on
+  # macOS, then an unsigned build for the simulator.
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path apps/ios/VPuppetLinkKit
+      - run: xcodebuild -project apps/ios/VPuppetLink.xcodeproj -scheme VPuppetLink -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
   # VRM compatibility sweep on the committed CC0 fixtures (test-assets/cc0/),
   # headless Chrome with software GL. Fails on any FAIL check; the HTML report
   # is uploaded as an artifact. See README "Compatibility sweep".
