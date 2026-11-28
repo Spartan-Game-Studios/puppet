@@ -69,6 +69,8 @@ import { mountCardSection } from './app/ui';
 import { PadNav } from './app/padNav';
 import { mcpLog, mountMcpBridge } from './app/mcpBridge';
 import { mountVmcIn } from './app/vmcInUi';
+import { mountTakes } from './app/takesUi';
+import { version as appVersion } from '../package.json';
 import { applyDom, locale, t, LOCALE_NAMES, LOCALES, setLocale, type Locale } from './i18n';
 
 // Static markup in the chosen language before anything reads it (modal titles
@@ -183,7 +185,23 @@ tracker.onHands = (r) => {
   handStats.push(r);
   if (record) record.push({ handsFrame: true, vt: r.videoTime, hands: (r.hands ?? []).map((h) => h.userSide ?? h.handedness), wrists: (r.hands ?? []).map((h) => [h.landmarks[0].x, h.landmarks[0].y]), status: r.handStatus, ms: r.timings.hands });
 };
+// Mocap takes: RECORD (X) and the TAKES window (J) (src/app/takesUi.ts, src/mocap/).
+const takes = mountTakes({
+  info: () => ({
+    avatar: { id: modelHash, name: avatar?.name || null },
+    mode: settings.mode,
+    mirror: settings.mirror,
+    vmcIn: settings.vmcIn.enabled,
+    regions: { ...settings.vmcIn.regions },
+    app: appVersion,
+  }),
+  setStatus,
+  button: $<HTMLButtonElement>('btn-rec'),
+  mount: document.getElementById('takes-controls'),
+});
+
 tracker.onResult = (r) => {
+  takes.recorder.webcam(r);
   const t = r.t / 1000;
   if (r.pipeline === 'face') {
     lastFace = r;
@@ -473,6 +491,7 @@ function setPreview(v: boolean): void {
   refreshInputs();
 }
 function setMode(m: BodyMode): void {
+  takes.recorder.event('mode', { mode: m });
   settings.mode = m;
   tracker.opts.mode = m;
   if (avatar) avatar.drive.mode = m;
@@ -504,6 +523,7 @@ checkBind('emotions', () => settings.emotions, (v) => {
 
 function calibrate(): void {
   if (face.captureNeutral()) {
+    takes.recorder.event('calibrate');
     settings.calibration = face.calibration;
     persist();
     showCalib();
@@ -602,7 +622,7 @@ portEl.addEventListener('change', () => {
 });
 
 // VMC input: body trackers / phone apps per body region (src/app/vmcInUi.ts, src/vmc/vmcInput.ts).
-const vmcIn = mountVmcIn({ settings, persist, avatar: () => avatar, setStatus, mount: document.getElementById('vmcin-controls') });
+const vmcIn = mountVmcIn({ settings, persist, avatar: () => avatar, setStatus, mount: document.getElementById('vmcin-controls'), onFrame: (f) => takes.recorder.vmc(f) });
 
 let vmcBusy = false;
 const t0 = performance.now();
@@ -940,7 +960,18 @@ function setDebug(on: boolean): void {
 
 $('btn-env-toggle').addEventListener('click', () => envUi.toggle());
 
-motion = await mountMotion({ settings, persist, setStatus, stage: $('stage'), gestures, debug: params.get('debuglog') === '1' ? debugLog : undefined });
+motion = await mountMotion({
+  settings,
+  persist,
+  setStatus,
+  stage: $('stage'),
+  gestures,
+  debug: params.get('debuglog') === '1' ? debugLog : undefined,
+  onAction: (a, pressed) => {
+    if (a.kind === 'emote' && pressed) takes.recorder.event('emote', { clip: a.clip });
+    else if (a.kind === 'expression') takes.recorder.event('expression', { name: a.name, mode: a.mode, pressed, fadeIn: a.fadeIn, fadeOut: a.fadeOut });
+  },
+});
 
 // ---------------------------------------------------------------- home (model library, src/app/home.ts)
 let doctorUi: Doctor | null = null;
@@ -983,7 +1014,7 @@ if (motion) motion.hotkeys.ui = padNav;
 
 // ---------------------------------------------------------------- keyboard
 /** Stage shortcut key -> settings modal. */
-const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc' };
+const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc', j: 'takes' };
 window.addEventListener('keydown', (e) => {
   // A modal is open: Esc (or its own key) closes it; stage shortcuts wait.
   const m = openModal();
@@ -1025,6 +1056,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'd') setDebug(!settings.ui.debug);
   else if (MODAL_KEYS[k]) toggleModal(MODAL_KEYS[k]);
   else if (k === 'r') avatar?.physics.reset();
+  else if (k === 'x') void takes.toggle();
   else if (k === 'e') envUi.toggle();
   else if (k === '1') setMode('face');
   else if (k === '2') setMode('upper');
@@ -1228,6 +1260,7 @@ tracker
 // ---------------------------------------------------------------- AI agents: local MCP server (src/app/mcpBridge.ts, src-tauri/src/mcp)
 const mcp = mountMcpBridge({
   settings,
+  takes,
   persist,
   viewer,
   home,
@@ -1296,6 +1329,7 @@ Object.assign(window, {
     padNav,
     modals,
     vcam,
+    takes,
     mcp,
     vmcIn,
     env: envUi,
