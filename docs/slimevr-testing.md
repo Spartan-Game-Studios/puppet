@@ -64,6 +64,7 @@ Options for `up` and `fixtures`:
 | `--motion` | idle | `m[:secs],m[:secs]...`. A sequence loops with a 1 s blend between motions. |
 | `--trackers` | 6 | 6 = chest, hip, both upper legs, both lower legs ("ankle" trackers sit on the shin in SlimeVR). 8 adds feet. 10 also adds upper arms. |
 | `--mounted` | off | Sends the IMU rotation tilted the way a strapped-on tracker would be. This only comes out right after the full reset, which exercises SlimeVR's reset path. |
+| `--drift` / `--noise` / `--loss` | 0 | Real-IMU imperfections, passed to the fake trackers (see below) |
 | `--vrm` / `--no-vrm` | `test-assets/cc0/devil.vrm` | The model whose proportions SlimeVR uses for its VMC output (see below) |
 | `--filter` | prediction | SlimeVR rotation filter: `prediction`, `smoothing` or `none` (SlimeVR's default is prediction, amount 0.2) |
 | `--anchor-head` | off | VMC "anchor at head" instead of SlimeVR's default, "anchor at hip". Not useful without an HMD (see below). |
@@ -81,8 +82,12 @@ The fake trackers are ideal unless told otherwise. These options make them behav
 | `--loss <0..1>` | The fraction of rotation packets dropped, as on busy Wi-Fi |
 
 SlimeVR's full reset cancels drift accumulated up to then. Between resets, the whole avatar slowly turns away
-from the camera. VPuppet's **KEEP THE BODY FACING THE CAMERA** (VMC IN, on by default) removes the hips' turn about
-the vertical and keeps leaning. It can't undo segments twisting against each other: that needs a reset in SlimeVR.
+from the camera. VPuppet's **KEEP THE BODY FACING THE CAMERA** (VMC IN, on by default) removes the turn about the vertical
+from the global rotation of each torso bone (hips, spine, chest, upper chest) and keeps leaning. Doing the hips
+alone isn't enough: tested with this rig at `--drift 120`, the hips faced forward but the chest kept its own
+drift and was side-on after 12 s. The legs keep their rotations relative to the hips, so a thigh's own drift
+still swings that knee sideways; that, and a deliberate shoulder twist (which the option also removes), need a
+reset in SlimeVR or the option off.
 
 ## Replaying captures without SlimeVR (`scripts/vmc-replay.mjs`)
 

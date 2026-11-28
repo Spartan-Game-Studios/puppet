@@ -20,7 +20,7 @@ export const en = {
   'vmcin.region.arms': 'ARMS',
   'vmcin.region.fingers': 'FINGERS',
   'vmcin.faceCamera': 'KEEP THE BODY FACING THE CAMERA',
-  'vmcin.faceCameraTitle': 'Body trackers drift sideways over time; this keeps the hips facing the camera and keeps leaning. Turn it off to turn your body on purpose.',
+  'vmcin.faceCameraTitle': 'Body trackers drift sideways over time; this keeps the hips and chest facing the camera and keeps leaning. Turn it off to turn or twist your body on purpose.',
   'vmcin.region.legs': 'LEGS',
 } as const;
 
@@ -43,7 +43,7 @@ export const ru: Tr<typeof en> = {
   'vmcin.region.arms': 'РУКИ',
   'vmcin.region.fingers': 'ПАЛЬЦЫ',
   'vmcin.faceCamera': 'ДЕРЖАТЬ ТЕЛО ЛИЦОМ К КАМЕРЕ',
-  'vmcin.faceCameraTitle': 'Трекеры тела со временем уводит в сторону; эта настройка держит бёдра лицом к камере и сохраняет наклоны. Выключите, чтобы поворачиваться телом намеренно.',
+  'vmcin.faceCameraTitle': 'Трекеры тела со временем уводит в сторону; эта настройка держит бёдра и грудь лицом к камере и сохраняет наклоны. Выключите, чтобы поворачиваться или скручиваться телом намеренно.',
   'vmcin.region.legs': 'НОГИ',
 };
 
@@ -66,7 +66,7 @@ export const zhCN: Tr<typeof en> = {
   'vmcin.region.arms': '手臂',
   'vmcin.region.fingers': '手指',
   'vmcin.faceCamera': '保持身体面向摄像头',
-  'vmcin.faceCameraTitle': '身体追踪器会随时间产生偏航漂移；此项让髋部始终面向摄像头，并保留倾斜动作。如需有意转身，请关闭。',
+  'vmcin.faceCameraTitle': '身体追踪器会随时间产生偏航漂移；此项让髋部和胸部始终面向摄像头，并保留倾斜动作。如需有意转身或扭转上身，请关闭。',
   'vmcin.region.legs': '腿部',
 };
 
@@ -89,6 +89,6 @@ export const es: Tr<typeof en> = {
   'vmcin.region.arms': 'BRAZOS',
   'vmcin.region.fingers': 'DEDOS',
   'vmcin.faceCamera': 'MANTENER EL CUERPO MIRANDO A LA CÁMARA',
-  'vmcin.faceCameraTitle': 'Los trackers corporales se desvían de lado con el tiempo; esto mantiene la cadera mirando a la cámara y conserva las inclinaciones. Desactívalo para girar el cuerpo a propósito.',
+  'vmcin.faceCameraTitle': 'Los trackers corporales se desvían de lado con el tiempo; esto mantiene la cadera y el pecho mirando a la cámara y conserva las inclinaciones. Desactívalo para girar o torcer el cuerpo a propósito.',
   'vmcin.region.legs': 'PIERNAS',
 };

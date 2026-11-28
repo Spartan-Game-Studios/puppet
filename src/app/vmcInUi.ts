@@ -7,7 +7,7 @@
  *   const vmcIn = mountVmcIn({ settings, persist, avatar: () => avatar, mount });
  */
 import { t, type Key } from '../i18n';
-import { REGIONS, VmcInput, withoutHeading, type Region, type VmcInFrame } from '../vmc/vmcInput';
+import { faceCameraTorso, REGIONS, VmcInput, type Region, type VmcInFrame } from '../vmc/vmcInput';
 import { isTauri, vmcInConfigure, vmcInPoll, vmcInStatus, type VmcInStatus } from './platform';
 import type { Settings } from './settings';
 import type { Avatar } from '../scene/avatar';
@@ -175,8 +175,7 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
           .finally(() => (polling = false));
       }
       if (a) a.external = s.vmcIn.enabled && !stopped ? input.pose(s.vmcIn.regions, a) : null;
-      const hips = a?.external?.bones.get('hips');
-      if (hips && s.vmcIn.faceCamera) a!.external!.bones.set('hips', withoutHeading(hips));
+      if (a?.external && s.vmcIn.faceCamera) faceCameraTorso(a.external.bones);
     },
     inject(frame) {
       input.set(frame);
