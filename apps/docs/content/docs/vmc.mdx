@@ -49,4 +49,6 @@ VPuppet can also **receive** VMC, so body trackers or a phone app drive part of 
 
 STATE shows RECEIVING with the rate and the sender, and GETTING shows how many bones and blend shapes arrive. If the sender stops for half a second, those body parts hand back to the webcam or the idle pose. VMC bones take priority over idle and emote animations. Blend shapes are matched by ARKit name, VRM 0.x clip name (A, Joy, Blink_L) or the model's own expression names.
 
+**KEEP THE BODY FACING THE CAMERA** (on by default): body trackers such as SlimeVR drift sideways between resets, so the avatar would slowly turn away. This keeps the hips facing the camera and keeps leaning. Turn it off if you turn your body on purpose.
+
 No trackers yet? `node scripts/vmc-send.mjs sit` (or `walk`, `squat`, `lean`, `face`, `all`) in the source repository sends a test motion.

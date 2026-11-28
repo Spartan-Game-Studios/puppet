@@ -49,3 +49,44 @@ export function decodePacket(b, o = 0, end = b.length, out = []) {
   } else out.push(decodeMessage(b, o));
   return out;
 }
+
+const oscStr = (s) => {
+  const raw = Buffer.from(s, 'utf8');
+  const b = Buffer.alloc((raw.length + 4) & ~3);
+  raw.copy(b);
+  return b;
+};
+
+/** Encode one message from its type-tag string (",sfi") and args; the inverse of decodeMessage for s/f/i/d. */
+export function encodeMessage(address, types, args) {
+  const parts = [oscStr(address), oscStr(types)];
+  [...types.slice(1)].forEach((t, i) => {
+    const a = args[i];
+    if (t === 's') parts.push(oscStr(String(a)));
+    else if (t === 'f' || t === 'i') {
+      const b = Buffer.alloc(4);
+      if (t === 'f') b.writeFloatBE(a);
+      else b.writeInt32BE(a);
+      parts.push(b);
+    } else if (t === 'd') {
+      const b = Buffer.alloc(8);
+      b.writeDoubleBE(a);
+      parts.push(b);
+    } else if (!'TFN'.includes(t)) throw new Error(`unsupported OSC type tag ${t}`);
+  });
+  return Buffer.concat(parts);
+}
+
+/** A bundle ("immediately") of already-encoded messages. */
+export function encodeBundle(messages) {
+  const head = Buffer.alloc(16);
+  head.write('#bundle');
+  head.writeUInt32BE(1, 12);
+  const parts = [head];
+  for (const m of messages) {
+    const n = Buffer.alloc(4);
+    n.writeInt32BE(m.length);
+    parts.push(n, m);
+  }
+  return Buffer.concat(parts);
+}

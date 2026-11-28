@@ -69,6 +69,34 @@ Options for `up` and `fixtures`:
 | `--anchor-head` | off | VMC "anchor at head" instead of SlimeVR's default, "anchor at hip". Not useful without an HMD (see below). |
 | `fixtures --seconds/--keep-hz/--motions/--suffix/--out` | 5 / 30 / all / "" / `scripts/fixtures` | Capture length, decimation, which motions, file suffix, output folder |
 
+## Real-tracker imperfections (`--drift`, `--noise`, `--loss`)
+
+The fake trackers are ideal unless told otherwise. These options make them behave like real ones, deterministically
+(the same run gives the same packets), on `up`, `fixtures` and `slimevr-fake-trackers.mjs` (including `--print`):
+
+| Option | What a real tracker does |
+|---|---|
+| `--drift <deg/min>` | Yaw drift about the vertical. 6-axis IMUs have no magnetometer to stop it. Each tracker drifts at its own rate and in its own direction (`DRIFT_SHARE` in `lib/slimevr-motion.mjs`: the chest at the full rate, the hip at -0.6 of it, and so on), so body segments twist against each other as well as the body turning. Real trackers drift roughly 0.5–5 deg/min, depending on the IMU and on how warm it is. |
+| `--noise <deg>` | Per-packet jitter, up to this many degrees about a random axis |
+| `--loss <0..1>` | The fraction of rotation packets dropped, as on busy Wi-Fi |
+
+SlimeVR's full reset cancels drift accumulated up to then. Between resets, the whole avatar slowly turns away
+from the camera. VPuppet's **KEEP THE BODY FACING THE CAMERA** (VMC IN, on by default) removes the hips' turn about
+the vertical and keeps leaning. It can't undo segments twisting against each other: that needs a reset in SlimeVR.
+
+## Replaying captures without SlimeVR (`scripts/vmc-replay.mjs`)
+
+```sh
+node scripts/vmc-replay.mjs walk --loop                     # scripts/fixtures/slimevr-walk.jsonl into :39539
+node scripts/vmc-replay.mjs sit --loop --drift 30           # plus 30 deg/min of hips drift
+node scripts/vmc-replay.mjs my-capture.jsonl --port 39539 --speed 0.5 --noise 1
+```
+
+This sends any capture in the fixture format (synthetic, or a recording of real trackers) at its recorded
+timing, one OSC bundle per recorded frame. It needs no JDK, server or trackers. `--drift` (Hips only) and
+`--noise` (every bone) add imperfections at the VMC level, so KEEP THE BODY FACING THE CAMERA can be tried in the
+app on and off.
+
 The fake trackers can also run on their own: `node scripts/slimevr-fake-trackers.mjs --help`
 (see the file header). `--print <secs>` prints the exact poses as JSON lines without opening a
 network connection, so tests can use it.
@@ -251,7 +279,10 @@ The fake trackers are *ideal* IMUs. Real ones differ in these ways:
    "VRM model" so the bone offsets match. Leave "Anchor at hips" on unless you have an HMD.
 3. Check the stream with `node scripts/slimevr-capture.mjs --port 39539`. The bone list and order
    should match the fixtures. Expect yaw drift over time, and jitter that the fixtures don't have.
-4. Record a real capture with `node scripts/slimevr-capture.mjs --seconds 5 --keep-hz 30 --out
+4. Measure the drift: stand still facing the camera for 5 minutes after a full reset, recording with
+   `slimevr-capture.mjs --seconds 300 --keep-hz 5`. Hips yaw at the end divided by 5 is your deg/min. Use it for
+   `--drift` in tests, and check that KEEP THE BODY FACING THE CAMERA holds the avatar facing forward.
+5. Record a real capture with `node scripts/slimevr-capture.mjs --seconds 5 --keep-hz 30 --out
    scripts/fixtures/slimevr-real-<motion>.jsonl`. Add `--meta '{"motion":"sit"}'` to note what
    you did. The format is identical, so tests can use real and synthetic fixtures side by side.
-5. Stop the rig (or never start it): it uses the same ports (6969, 21110) as a real SlimeVR install.
+6. Stop the rig (or never start it): it uses the same ports (6969, 21110) as a real SlimeVR install.

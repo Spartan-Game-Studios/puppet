@@ -118,3 +118,18 @@ export class VmcInput {
     return bones.size || expressions?.size ? { bones, expressions } : null;
   }
 }
+
+/**
+ * The hips' rotation without its turn about the vertical: KEEP THE BODY
+ * FACING THE CAMERA. Body trackers without a magnetometer (SlimeVR's 6-axis
+ * IMUs) drift in yaw, so between resets the whole avatar slowly turns away
+ * from the camera; a seated VTuber never means to turn the hips. Leaning
+ * (forward, back, sideways) is kept. `hips` is the root, so its rotation is
+ * the body's heading (avatar space, +Y up).
+ */
+export function withoutHeading(q: Quaternion): Quaternion {
+  // Swing-twist: the twist about +Y is (w, 0, y, 0); what's left is the lean.
+  const twist = new Quaternion(0, q.y, 0, q.w);
+  if (twist.lengthSq() < 1e-12) return q.clone(); // upside down: no heading to speak of
+  return twist.normalize().invert().multiply(q);
+}
