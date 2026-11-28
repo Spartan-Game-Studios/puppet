@@ -13,6 +13,10 @@
 //     --duration <s>     exit after this long (default: run until killed)
 //     --mounted          send rotations as if strapped on at an angle (needs the full reset)
 //     --no-reset         don't send the "full reset" user action after connecting
+//     --drift <deg/min>  yaw drift like a real 6-axis IMU: each tracker its own rate and
+//                        direction (lib/slimevr-motion.mjs DRIFT_SHARE)    [0]
+//     --noise <deg>      per-packet jitter, up to this many degrees          [0]
+//     --loss <0..1>      fraction of rotation packets dropped (Wi-Fi)        [0]
 //     --print <s>        don't connect: print the poses for <s> seconds as JSON lines and exit
 //     --quiet
 //
@@ -35,13 +39,13 @@ import dgram from 'node:dgram';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import readline from 'node:readline';
-import { MOTIONS, TRACKERS, STRAPS, pose, qMul, qIdentity, toWire } from './lib/slimevr-motion.mjs';
+import { MOTIONS, TRACKERS, STRAPS, imperfect, pose, qMul, qIdentity, toWire } from './lib/slimevr-motion.mjs';
 
 export const fakeMac = (i) => `5A:1E:00:00:00:${(i + 1).toString(16).toUpperCase().padStart(2, '0')}`;
 
 function parseArgs(argv) {
   const o = { motion: 'idle', trackers: 6, host: '127.0.0.1', port: 6969, rate: 100, duration: 0,
-    mounted: false, reset: true, print: 0, quiet: false };
+    mounted: false, reset: true, print: 0, quiet: false, drift: 0, noise: 0, loss: 0 };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => argv[++i];
@@ -54,6 +58,9 @@ function parseArgs(argv) {
     else if (a === '--mounted') o.mounted = true;
     else if (a === '--no-reset') o.reset = false;
     else if (a === '--print') o.print = Number(next());
+    else if (a === '--drift') o.drift = Number(next());
+    else if (a === '--noise') o.noise = Number(next());
+    else if (a === '--loss') o.loss = Number(next());
     else if (a === '--quiet') o.quiet = true;
     else if (a === '-h' || a === '--help') {
       console.log('see the header of scripts/slimevr-fake-trackers.mjs');
@@ -197,6 +204,7 @@ class FakeTracker {
     }
   }
   tick(now, q) {
+    this.ticks = (this.ticks ?? 0) + 1;
     if (this.state !== 'stream') {
       if (now - this.lastHello > 500) {
         this.lastHello = now;
@@ -211,6 +219,7 @@ class FakeTracker {
       this.packetNumber = 1n;
       return;
     }
+    if (!q) return; // a lost packet (--loss)
     const [w, x, y, z] = toWire(q);
     this.send(17, (b) => b.u8(0).u8(1).f32(x).f32(y).f32(z).f32(w).u8(0));
     if (now - this.lastBattery > 5000) {
@@ -234,7 +243,10 @@ function printPoses(o) {
     const t = f / o.rate;
     const p = player.sample(t);
     const out = { t: Number(t.toFixed(4)), motion: player.motion };
-    for (const s of specs) out[s.key] = p[s.key].map((v) => Number(v.toFixed(6)));
+    for (const [i, s] of specs.entries()) {
+      const q = imperfect(p[s.key], i, t, f, o);
+      out[s.key] = q ? q.map((v) => Number(v.toFixed(6))) : null;
+    }
     console.log(JSON.stringify(out));
   }
 }
@@ -295,10 +307,10 @@ async function main() {
     }
     const body = motionClock === null ? stand : player.sample((now - motionClock) / 1000);
     lastPose = body;
-    for (const tr of trackers) {
+    for (const [i, tr] of trackers.entries()) {
       let q = body[tr.spec.key];
       if (o.mounted) q = qMul(q, STRAPS[tr.spec.key]);
-      tr.tick(now, q);
+      tr.tick(now, imperfect(q, i, (now - t0) / 1000, tr.ticks ?? 0, o));
     }
   }, Math.max(1, Math.floor(period / 2)));
 

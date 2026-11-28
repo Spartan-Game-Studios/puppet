@@ -7,7 +7,8 @@
  */
 import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SOURCES, VmcInput, type Transform7, type VmcInFrame } from '../src/vmc/vmcInput';
+import { DEFAULT_SOURCES, faceCameraTorso, VmcInput, withoutHeading, type Transform7, type VmcInFrame } from '../src/vmc/vmcInput';
+import { toUnity } from '../src/vmc/vmcFrame';
 
 // Node's fs without pulling @types/node into the app's tsconfig.
 const fsName = 'node:fs';
@@ -106,5 +107,68 @@ describe('SlimeVR replay', () => {
     const xs = frames('lean').map((f) => shape(f.frame).spine.x);
     expect(Math.max(...xs)).toBeGreaterThan(0.1);
     expect(Math.min(...xs)).toBeLessThan(-0.1);
+  });
+
+  it('KEEP THE BODY FACING THE CAMERA undoes yaw drift and keeps the lean', () => {
+    // The lean fixture with 40° of drift on the hips (about the vertical), as a 6-axis IMU accumulates it.
+    const drift = new Quaternion().setFromAxisAngle(UP, (40 * Math.PI) / 180);
+    const leans = frames('lean').map((f) => {
+      const v = new VmcInput();
+      v.set(f.frame, 0);
+      return v.pose({ ...DEFAULT_SOURCES, torso: 'vmc' }, avatar, 1)!.bones.get('hips')!;
+    });
+    for (const hips of leans) {
+      const drifted = drift.clone().multiply(hips);
+      const fwd = (q: Quaternion) => new Vector3(0, 0, 1).applyQuaternion(q);
+      expect(Math.abs(Math.atan2(fwd(drifted).x, fwd(drifted).z))).toBeGreaterThan(0.5); // turned away
+      const fixed = withoutHeading(drifted);
+      // Facing the camera again: no turn left in it...
+      expect(Math.abs(fixed.y)).toBeLessThan(1e-6);
+      // ...and leaning the same amount as the undrifted hips.
+      expect(UP.clone().applyQuaternion(fixed).angleTo(UP)).toBeCloseTo(UP.clone().applyQuaternion(hips).angleTo(UP), 5);
+    }
+  });
+
+  it('a pure turn goes away entirely; a lean is untouched', () => {
+    const turn = new Quaternion().setFromAxisAngle(UP, 1.1);
+    expect(withoutHeading(turn).angleTo(new Quaternion())).toBeLessThan(1e-6);
+    const lean = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0.3).normalize(), 0.4);
+    expect(withoutHeading(lean).angleTo(lean)).toBeLessThan(1e-6);
+    // Also through VMC's Unity convention and back (SlimeVR sends w < 0).
+    const t = toUnity(new Vector3(), turn.clone().multiply(lean));
+    const v = new VmcInput();
+    v.set({ seq: 1, bones: { Hips: t.map((x, i) => (i < 3 ? x : -x)) as Transform7 }, root: null, blends: {}, t: 0, loaded: 1, tracking: 1 }, 0);
+    const hips = v.pose({ ...DEFAULT_SOURCES, torso: 'vmc' }, avatar, 1)!.bones.get('hips')!;
+    expect(withoutHeading(hips).angleTo(lean)).toBeLessThan(1e-5);
+  });
+
+  it('keeps the whole torso facing the camera when each tracker drifts differently', () => {
+    // Drift as the rig measured it: the hips one way, the chest the other (DRIFT_SHARE).
+    const yaw = (deg: number) => new Quaternion().setFromAxisAngle(UP, (deg * Math.PI) / 180);
+    for (const { frame } of frames('lean')) {
+      const v = new VmcInput();
+      v.set(frame, 0);
+      const clean = v.pose({ ...DEFAULT_SOURCES, torso: 'vmc', legs: 'vmc' }, avatar, 1)!.bones;
+      const g = (m: Map<string, Quaternion>, upTo: string) => {
+        const q = new Quaternion();
+        for (const b of ['hips', 'spine', 'chest', 'upperChest']) {
+          q.multiply(m.get(b)!);
+          if (b === upTo) break;
+        }
+        return q;
+      };
+      // Drift each torso bone's global rotation: hips -15°, spine and chest +25°.
+      const drifted = new Map(clean);
+      const globals = ['hips', 'spine', 'chest', 'upperChest'].map((b) => g(clean, b));
+      const turned = globals.map((q, i) => yaw(i === 0 ? -15 : 25).multiply(q));
+      ['hips', 'spine', 'chest', 'upperChest'].forEach((b, i) => drifted.set(b, i ? turned[i - 1].clone().invert().multiply(turned[i]) : turned[0]));
+      faceCameraTorso(drifted);
+      for (const b of ['hips', 'spine', 'chest', 'upperChest']) {
+        const q = g(drifted, b);
+        expect(Math.abs(q.y)).toBeLessThan(1e-6); // no turn about the vertical left (swing-twist)
+        expect(UP.clone().applyQuaternion(q).angleTo(UP)).toBeCloseTo(UP.clone().applyQuaternion(g(clean, b)).angleTo(UP), 5); // same lean
+      }
+      expect(drifted.get('leftUpperLeg')!.angleTo(clean.get('leftUpperLeg')!)).toBeLessThan(1e-6); // legs untouched
+    }
   });
 });

@@ -172,3 +172,40 @@ export const STRAPS = {
  */
 export const AXES_OFFSET = qAxisAngle(1, 0, 0, -Math.PI / 2);
 export const toWire = (q) => qMul(qConj(AXES_OFFSET), q);
+
+/**
+ * What real IMUs do that the ideal motions above don't, for testing against it: deterministic
+ * per tracker (`index`) and time, so a run can be repeated exactly.
+ *   drift  yaw drift in deg/min about the vertical (6-axis IMUs have no magnetometer to stop it).
+ *          Each tracker drifts at its own rate and direction (DRIFT_SHARE), so segments twist
+ *          against each other as well as the whole body turning.
+ *   noise  per-packet jitter, up to this many degrees about a random axis.
+ * Returns the rotation to send, or null when the packet is lost (`loss`, 0..1).
+ */
+export const DRIFT_SHARE = [1, -0.6, 0.8, -1.2, 0.5, -0.9, 1.1, -0.7, 0.4, -1.0];
+
+export function imperfect(q, index, t, packet, { drift = 0, noise = 0, loss = 0 } = {}) {
+  const rnd = mulberry32(((index + 1) * 0x9e3779b1) ^ packet);
+  if (loss > 0 && rnd() < loss) return null;
+  let out = q;
+  if (drift) out = qMul(qAxisAngle(0, 1, 0, (drift * DRIFT_SHARE[index % DRIFT_SHARE.length] * t * DEG) / 60), out);
+  if (noise) {
+    const z = rnd() * 2 - 1;
+    const a = rnd() * 2 * Math.PI;
+    const r = Math.sqrt(1 - z * z);
+    out = qMul(qAxisAngle(r * Math.cos(a), r * Math.sin(a), z, rnd() * noise * DEG), out);
+  }
+  return out;
+}
+
+/** Small seeded PRNG (mulberry32): uniform in [0, 1). */
+export function mulberry32(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}

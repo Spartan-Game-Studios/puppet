@@ -17,6 +17,8 @@
 //   --motion <seq>   passed to slimevr-fake-trackers.mjs           [idle]
 //   --trackers <n>   6 | 8 | 10                                    [6]
 //   --mounted        trackers strapped on at an angle (exercises the full reset)
+//   --drift <deg/min> | --noise <deg> | --loss <0..1>
+//                    real-IMU imperfections, passed to slimevr-fake-trackers.mjs  [0]
 //   --vrm <file>     VRM whose proportions SlimeVR uses for VMC    [test-assets/cc0/devil.vrm]
 //   --no-vrm         don't give SlimeVR a VRM (it then sends its own default proportions)
 //   --filter <type>  SlimeVR rotation filter: prediction | smoothing | none   [prediction]
@@ -171,6 +173,7 @@ function rigOptions() {
     motion: opt('--motion', 'idle'),
     trackers: Number(opt('--trackers', 6)),
     mounted: flag('--mounted'),
+    imperfections: ['--drift', '--noise', '--loss'].flatMap((k) => (opt(k, null) == null ? [] : [k, String(opt(k, null))])),
     vrm,
     filter: opt('--filter', 'prediction'),
     anchorHip: !flag('--anchor-head'),
@@ -291,6 +294,7 @@ function startServer(o, detached) {
 function startTrackers(o, motion, detached, extra = []) {
   const args = [path.join(REPO, 'scripts', 'slimevr-fake-trackers.mjs'), '--motion', motion, '--trackers', String(o.trackers)];
   if (o.mounted) args.push('--mounted');
+  args.push(...o.imperfections);
   const out = detached ? fs.openSync(path.join(P.run, 'trackers.log'), 'a') : 'inherit';
   return spawn(process.execPath, [...args, ...extra], { stdio: ['pipe', detached ? out : 'pipe', out], detached });
 }
