@@ -21,6 +21,8 @@ import type { FaceProcessor } from '../tracking/faceProcessor';
 import { REGIONS, type Region, type RegionSources } from '../vmc/vmcInput';
 import { Quaternion, Vector3 } from 'three';
 import { clock } from './takesUi';
+import { mountRigPanel, type RigPanel } from './studioRig';
+import type { RigBackend } from '../mocap/rigs';
 
 export interface StudioDeps {
   takes: TakeBackend;
@@ -35,6 +37,9 @@ export interface StudioDeps {
   setStatus(s: string, err?: boolean): void;
   /** Leaving the studio (back to the stage). */
   onClose?(): void;
+  /** Imported rigs (src/mocap/rigs.ts) and how to ask for one. */
+  rigs: RigBackend;
+  pickRigFile(): Promise<{ name: string; bytes: ArrayBuffer; path: string | null } | null>;
 }
 
 export interface Studio {
@@ -44,6 +49,8 @@ export interface Studio {
   /** For tests and MCP: bake with the current choices and resolve with the result. */
   bake(): Promise<BakedTake | null>;
   saveAsClip(name?: string): Promise<void>;
+  /** Sections 4 and 5: the imported rig, its bone map and offsets, export. */
+  readonly rig: RigPanel;
 }
 
 const REGION_KEY: Record<Region, Key> = {
@@ -123,6 +130,16 @@ export function mountStudio(deps: StudioDeps): Studio {
     time: q<HTMLElement>('.st-time'),
   };
   const viewer = new Viewer(q<HTMLElement>('.studio-stage'));
+  const rig = mountRigPanel({
+    viewer,
+    rigs: deps.rigs,
+    pickFile: deps.pickRigFile,
+    setState: (k, v, err) => setState(k, v, err),
+    showModel: (on) => {
+      if (avatar) avatar.vrm.scene.visible = on;
+    },
+  });
+  q<HTMLElement>('.studio-side').appendChild(rig.el);
 
   let take: Take | null = null;
   let avatar: Avatar | null = null;
@@ -180,6 +197,7 @@ export function mountStudio(deps: StudioDeps): Studio {
       paintTime();
     }
     pose(cursor);
+    rig.pose(cursor);
     viewer.render();
   }
 
@@ -241,6 +259,7 @@ export function mountStudio(deps: StudioDeps): Studio {
     document.body.classList.remove('on-studio');
     cancelAnimationFrame(raf);
     playing = false;
+    rig.hide();
     viewer.setAvatar(null);
     avatar = null;
     deps.onClose?.();
@@ -266,6 +285,7 @@ export function mountStudio(deps: StudioDeps): Studio {
         onProgress: (p) => setState('studio.baking', { pct: Math.round(p * 100) }),
       });
       bound = bindClip(baked.clip, targetRig(avatar), { rootMotion: 'off' });
+      rig.setBake(baked);
       cursor = 0;
       el.save.disabled = el.play.disabled = el.scrub.disabled = false;
       setState('studio.baked', { frames: baked.frames, secs: (baked.to - baked.from).toFixed(1) });
@@ -337,6 +357,7 @@ export function mountStudio(deps: StudioDeps): Studio {
     },
     bake,
     saveAsClip,
+    rig,
   };
 }
 

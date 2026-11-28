@@ -71,6 +71,7 @@ import { mcpLog, mountMcpBridge } from './app/mcpBridge';
 import { mountVmcIn } from './app/vmcInUi';
 import { mountTakes } from './app/takesUi';
 import { mountStudio, type Studio } from './app/studioUi';
+import { defaultRigs } from './mocap/rigs';
 import { version as appVersion } from '../package.json';
 import { applyDom, locale, t, LOCALE_NAMES, LOCALES, setLocale, type Locale } from './i18n';
 
@@ -993,6 +994,15 @@ studio = mountStudio({
   importClip: (name, bytes) => motion!.importClip(name, bytes, null),
   setStatus,
   onClose: () => requestAnimationFrame(() => viewer.resize()),
+  rigs: defaultRigs(),
+  pickRigFile: async () => {
+    if (isTauri) {
+      const p = await pickPath(t('studio.importRig'), ['glb', 'fbx']);
+      return p ? { name: baseName(p), bytes: await readPath(p), path: p } : null;
+    }
+    const f = await pickBrowserFile('.glb,.fbx');
+    return f ? { name: f.name, bytes: await f.arrayBuffer(), path: null } : null;
+  },
 });
 
 
