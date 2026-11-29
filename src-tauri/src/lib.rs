@@ -8,6 +8,7 @@
 
 mod clips;
 mod takes;
+mod rigs;
 mod demo;
 mod library;
 mod mcp;
@@ -376,6 +377,14 @@ pub fn run() {
             takes::take_read,
             takes::takes_list,
             takes::take_delete,
+            rigs::rigs_location,
+            rigs::rigs_import_path,
+            rigs::rigs_write,
+            rigs::rigs_read,
+            rigs::rigs_delete,
+            rigs::rigs_index_load,
+            rigs::rigs_index_save,
+            rigs::mocap_save_glb,
             mcp::mcp_configure,
             mcp::mcp_status,
             mcp::mcp_reply,

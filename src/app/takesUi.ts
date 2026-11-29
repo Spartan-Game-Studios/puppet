@@ -15,6 +15,8 @@ export interface TakesDeps {
   button: HTMLButtonElement;
   mount: HTMLElement | null;
   backend?: TakeBackend;
+  /** Open a take in the STUDIO. */
+  onOpen?(id: string): void;
 }
 
 export interface TakesUi {
@@ -68,6 +70,7 @@ export function mountTakes(deps: TakesDeps): TakesUi {
             return `<li class="take" data-id="${m.id}">
               <input class="tk-name" value="${esc(m.name)}" aria-label="${t('mocap.rename')}" spellcheck="false" />
               <span class="val">${m.recording ? t('mocap.unfinished') : clock(m.duration)}</span>
+              ${deps.onOpen && !m.recording ? `<button type="button" class="btn accent tk-studio">${t('mocap.openStudio')}</button>` : ''}
               <span class="mute tk-meta">${esc(m.avatar.name ?? '-')} · ${esc(when)}${src ? ` · ${esc(src)}` : ''}</span>
               <button type="button" class="btn ghost tk-del">${armed === m.id ? t('mocap.deleteSure') : t('mocap.delete')}</button>
             </li>`;
@@ -121,6 +124,9 @@ export function mountTakes(deps: TakesDeps): TakesUi {
     await refresh();
   });
   listEl.addEventListener('click', async (e) => {
+    const open = (e.target as HTMLElement).closest('.tk-studio');
+    const openId = open?.closest<HTMLElement>('.take')?.dataset.id;
+    if (open && openId) return deps.onOpen?.(openId);
     const del = (e.target as HTMLElement).closest('.tk-del');
     const id = del?.closest<HTMLElement>('.take')?.dataset.id;
     if (!del || !id) return;

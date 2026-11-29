@@ -273,6 +273,8 @@ export async function mountMotion(ctx: MotionContext) {
   let meterAt = 0;
   return {
     library,
+    /** Import clip bytes as if the user picked the file (status messages, list refresh). */
+    importClip: importOne,
     hotkeys,
     lipsync,
     picker,

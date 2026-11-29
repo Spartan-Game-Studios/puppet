@@ -1,0 +1,46 @@
+---
+title: Mocap studio
+description: Record takes from the webcam, SlimeVR and the iPhone, bake them into animations, put them on any humanoid rig and export GLB.
+---
+
+VPuppet records what drives the avatar and turns it into animation you can keep: as a clip in VPuppet, or as a GLB on your own character for Blender, Unity, Unreal or Godot.
+
+## 1. Record a take (`X`)
+
+Press **REC** in the top bar (or `X`) to start and stop. The button blinks and shows the time while recording.
+
+A take keeps each source **separately**:
+
+- **Webcam tracking**: face, body and hands as tracked (no video is stored).
+- **VMC**: whatever VMC IN receives, such as SlimeVR body trackers or VPuppet Link on an iPhone.
+- **Hotkeys**: expressions, emotes and calibration you trigger while recording.
+
+So you can change your mind later: bake only the body from SlimeVR, or only the webcam face, without recording again.
+
+## 2. Takes (`J`)
+
+The **TAKES** window lists your takes with their length, model and what they captured. Rename a take by editing its name; **DELETE** asks once more before it removes one. **STUDIO** opens it in the studio.
+
+## 3. The studio
+
+**What the bake uses**: tick the webcam and/or VMC, and choose for each body part whether VMC or the webcam drives it. **Span** picks the seconds to keep.
+
+**BAKE** replays the take through VPuppet's own tracking on a copy of the model, so the result moves exactly as it did live. **PLAY** and the timeline let you check it from any angle (drag to orbit).
+
+**SAVE AS CLIP** adds the bake to **MOTION** (`A`), where it can be an emote or the idle like any imported clip.
+
+## 4. Apply to a rig and export
+
+**IMPORT RIG** takes a humanoid character as `.glb` or `.fbx`: Mixamo, Unreal Mannequin, Unity humanoids, Daz Genesis 8 and 9, Blender Rigify and VRM models all work. VPuppet maps the bones by name and shows how much of the core skeleton it recognised.
+
+**PREVIEW: RIG** plays the bake on your character. **HIPS TRAVEL** keeps the motion in place, keeps all of it, or drops it. **EXPORT GLB** saves the character with the animation (or only its skeleton) where you choose.
+
+### Bones: map and offsets
+
+The **BONES** list shows, for each body part, which of your rig's bones it drives. Change it if the automatic map picked the wrong bone (a twist bone, an extra spine bone), or set it to *unmapped*.
+
+Each bone also has a **rotation offset** in degrees (X, Y, Z). Use it when a bone from SlimeVR or the webcam sits a little differently on your character, for example shoulders that sit too high. **⇄** copies an offset to the other side, mirrored. The white markers on the rig are the mapped bones: click one to find its row. Maps and offsets are saved with the rig.
+
+<Callout title="Fingers">
+Fingers follow the automatic map; the list covers the body, arms and legs.
+</Callout>

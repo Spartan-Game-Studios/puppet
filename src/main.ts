@@ -21,6 +21,7 @@ import { Euler, Quaternion } from 'three';
 import { ARKIT_NAMES, defaultGainCurves } from './core/blendshapes';
 import { smoothingToParams } from './core/oneEuro';
 import { PoseFilter } from './core/poseFilter';
+import { TrackingApplier } from './tracking/apply';
 import { Avatar, limbFollowRateFor, loadAvatar } from './scene/avatar';
 import { Viewer, type Framing } from './scene/viewer';
 import { FaceProcessor } from './tracking/faceProcessor';
@@ -29,7 +30,6 @@ import type { BodyMode, TrackerResult } from './tracking/protocol';
 import { listCameras, VideoSource } from './tracking/source';
 import { Tracker } from './tracking/tracker';
 import { HandStats } from './tracking/handStats';
-import { faceCovered } from './tracking/faceOcclusion';
 import { GestureTracker } from './core/gestures';
 import { toUnity, unityBoneName, vmcBlendName, type VmcFrame } from './vmc/vmcFrame';
 import {
@@ -70,6 +70,8 @@ import { PadNav } from './app/padNav';
 import { mcpLog, mountMcpBridge } from './app/mcpBridge';
 import { mountVmcIn } from './app/vmcInUi';
 import { mountTakes } from './app/takesUi';
+import { mountStudio, type Studio } from './app/studioUi';
+import { defaultRigs } from './mocap/rigs';
 import { version as appVersion } from '../package.json';
 import { applyDom, locale, t, LOCALE_NAMES, LOCALES, setLocale, type Locale } from './i18n';
 
@@ -136,6 +138,8 @@ face.gains = settings.gains;
 face.calibration = settings.calibration;
 face.setSmoothing(settings.smoothing);
 const poseFilter = new PoseFilter();
+/** Results -> the avatar (shared with the mocap bake, src/tracking/apply.ts). */
+const applier = new TrackingApplier(face, poseFilter);
 const tracker = new Tracker({
   mode: settings.mode,
   maxFps: settings.trackFps,
@@ -151,6 +155,10 @@ let avatar: Avatar | null = null;
 /** Steam demo out of hours (src/app/demo.ts): no stage, no outputs; HOME still works. */
 let demoLocked = false;
 let modelHash: string | null = null;
+/** The stage model's file, for the STUDIO when a take's model is no longer in the library. */
+let modelBuf: { buf: ArrayBuffer; name: string } | null = null;
+/** The mocap STUDIO (mounted once MOTION and HOME are). */
+let studio: Studio | null = null;
 let lastResult: TrackerResult | null = null;
 let frameCount = 0;
 
@@ -179,8 +187,6 @@ const record: unknown[] | null = params.get('record') === '1' ? [] : null;
 
 let lastFace: TrackerResult | null = null;
 let lastBody: TrackerResult | null = null;
-let faceHeldSince: number | null = null;
-let faceHeld = false;
 tracker.onHands = (r) => {
   handStats.push(r);
   if (record) record.push({ handsFrame: true, vt: r.videoTime, hands: (r.hands ?? []).map((h) => h.userSide ?? h.handedness), wrists: (r.hands ?? []).map((h) => [h.landmarks[0].x, h.landmarks[0].y]), status: r.handStatus, ms: r.timings.hands });
@@ -198,27 +204,19 @@ const takes = mountTakes({
   setStatus,
   button: $<HTMLButtonElement>('btn-rec'),
   mount: document.getElementById('takes-controls'),
+  onOpen: (id) => {
+    openModal()?.close();
+    void studio?.open(id);
+  },
 });
 
 tracker.onResult = (r) => {
   takes.recorder.webcam(r);
-  const t = r.t / 1000;
+  applier.apply(r, avatar, settings.mode);
   if (r.pipeline === 'face') {
     lastFace = r;
-    // A hand over the face: FaceLandmarker still returns a face, but its head
-    // pose and mouth go wrong, so hold the last good face (for up to 3 s).
-    const covered =
-      settings.mode === 'hands' && !!r.face && faceCovered((lastBody?.hands ?? []).map((h) => h.landmarks), lastBody?.pose?.image, r.width / r.height);
-    faceHeldSince = covered ? (faceHeldSince ?? t) : null;
-    faceHeld = covered && t - faceHeldSince! < 3;
-    if (r.face && !faceHeld) avatar?.setFace(face.process(r.face, t));
   } else {
     lastBody = r;
-    if (avatar && settings.mode !== 'face' && r.pose) {
-      // A hands update re-sends a pose that is already filtered.
-      const pose = (r.handsUpdate && poseFilter.last) || poseFilter.filter(r.pose, t);
-      avatar.setBody({ poseWorld: pose.world, poseImage: pose.image, hands: settings.mode === 'hands' ? (r.hands ?? []) : [], aspect: r.width / r.height, handStatus: settings.mode === 'hands' ? r.handStatus : undefined });
-    }
     gestures.update(settings.mode === 'hands' ? (r.hands ?? []) : [], r.t);
     // One row per pose (a hands update shows up in the next row's rig).
     if (record && avatar && !r.handsUpdate) {
@@ -244,7 +242,7 @@ tracker.onResult = (r) => {
     record.push({
       vt: r.videoTime,
       face: !!r.face,
-      faceHeld,
+      faceHeld: applier.faceHeld,
       pose: !!lastBody?.pose,
       hands: lastBody?.hands?.length ?? 0,
       handsRan: !!lastBody?.handsRan,
@@ -277,6 +275,7 @@ async function loadModel(buf: ArrayBuffer, label: string, path: string | null): 
     viewer.frame(currentFraming);
     avatar = a;
     modelHash = hash;
+    modelBuf = { buf, name: a.name || label };
     motion?.attach(a, hash);
     if (path) {
       settings.lastModelPath = path;
@@ -986,6 +985,25 @@ const home = await mountHome({
   },
 });
 doctorUi = mountDoctor({ library: home.library, setStatus });
+studio = mountStudio({
+  takes: takes.backend,
+  readModel: (id) => home.library.readModel(id).catch(() => null),
+  currentModel: () => modelBuf,
+  physics: () => settings.physics,
+  face: () => ({ calibration: settings.calibration, gains: settings.gains, smoothing: settings.smoothing }),
+  importClip: (name, bytes) => motion!.importClip(name, bytes, null),
+  setStatus,
+  onClose: () => requestAnimationFrame(() => viewer.resize()),
+  rigs: defaultRigs(),
+  pickRigFile: async () => {
+    if (isTauri) {
+      const p = await pickPath(t('studio.importRig'), ['glb', 'fbx']);
+      return p ? { name: baseName(p), bytes: await readPath(p), path: p } : null;
+    }
+    const f = await pickBrowserFile('.glb,.fbx');
+    return f ? { name: f.name, bytes: await f.arrayBuffer(), path: null } : null;
+  },
+});
 
 
 // ---------------------------------------------------------------- Steam demo (src/app/demo.ts)
@@ -1016,6 +1034,14 @@ if (motion) motion.hotkeys.ui = padNav;
 /** Stage shortcut key -> settings modal. */
 const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc', j: 'takes' };
 window.addEventListener('keydown', (e) => {
+  // The STUDIO owns the keyboard while it shows (Esc goes back to the stage).
+  if (studio?.visible) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      studio.close();
+    }
+    return;
+  }
   // A modal is open: Esc (or its own key) closes it; stage shortcuts wait.
   const m = openModal();
   if (m) {
@@ -1330,6 +1356,9 @@ Object.assign(window, {
     modals,
     vcam,
     takes,
+    get studio() {
+      return studio;
+    },
     mcp,
     vmcIn,
     env: envUi,

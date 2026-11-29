@@ -11,6 +11,7 @@
     "scene",
     "physics",
     "motion",
+    "mocap",
     "lip-sync",
     "---Salida---",
     "virtual-camera",

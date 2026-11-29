@@ -1,0 +1,46 @@
+---
+title: Estudio de mocap
+description: Graba tomas desde la webcam, SlimeVR y el iPhone, hornéalas en animaciones, ponlas en cualquier rig humanoide y expórtalas en GLB.
+---
+
+VPuppet graba lo que mueve al avatar y lo convierte en una animación que puedes conservar: como clip en VPuppet o como GLB en tu propio personaje para Blender, Unity, Unreal o Godot.
+
+## 1. Grabar una toma (`X`)
+
+Pulsa **REC** en la barra superior (o `X`) para empezar y parar. Mientras graba, el botón parpadea y muestra el tiempo.
+
+Una toma guarda cada fuente **por separado**:
+
+- **Tracking de webcam**: cara, cuerpo y manos tal como se siguieron (no se guarda vídeo).
+- **VMC**: lo que recibe VMC IN, como trackers corporales SlimeVR o VPuppet Link en un iPhone.
+- **Atajos**: expresiones, gestos y calibración que actives mientras grabas.
+
+Así puedes cambiar de idea después: hornear solo el cuerpo de SlimeVR o solo la cara de la webcam, sin volver a grabar.
+
+## 2. Tomas (`J`)
+
+La ventana **TOMAS** muestra tus tomas con su duración, modelo y lo que capturaron. Cambia el nombre editándolo; **BORRAR** pide confirmación una vez. **ESTUDIO** abre la toma en el estudio.
+
+## 3. El estudio
+
+**Qué usa el horneado**: marca la webcam y/o VMC y elige qué mueve cada parte del cuerpo. **Tramo** elige los segundos que se conservan.
+
+**HORNEAR** reproduce la toma con el tracking de VPuppet sobre una copia del modelo, así que el resultado se mueve igual que en directo. **REPRODUCIR** y la línea de tiempo permiten revisarlo desde cualquier ángulo (arrastra para girar la cámara).
+
+**GUARDAR COMO CLIP** añade el horneado a **MOVIMIENTO** (`A`), donde puede ser un gesto o la animación en reposo como cualquier clip importado.
+
+## 4. Aplicar a un rig y exportar
+
+**IMPORTAR RIG** acepta un personaje humanoide en `.glb` o `.fbx`: sirven Mixamo, Unreal Mannequin, humanoides de Unity, Daz Genesis 8 y 9, Blender Rigify y modelos VRM. VPuppet asigna los huesos por nombre y muestra qué parte del esqueleto principal reconoció.
+
+**VISTA PREVIA: RIG** reproduce el horneado en tu personaje. **DESPLAZAMIENTO DE CADERA**: en el sitio, completo o ninguno. **EXPORTAR GLB** guarda el personaje con la animación (o solo su esqueleto) donde elijas.
+
+### Huesos: asignación y correcciones
+
+La lista **HUESOS** muestra qué hueso de tu rig mueve cada parte del cuerpo. Cámbialo si la asignación automática eligió el hueso equivocado (un hueso de giro, un segmento de columna de más) o déjalo *sin asignar*.
+
+Cada hueso tiene además una **corrección de giro** en grados (X, Y, Z). Úsala cuando un hueso de SlimeVR o de la webcam se asienta algo distinto en tu personaje, por ejemplo hombros demasiado altos. **⇄** copia la corrección al otro lado, en espejo. Los marcadores blancos del rig son los huesos asignados: haz clic en uno para encontrar su fila. Asignaciones y correcciones se guardan con el rig.
+
+<Callout title="Dedos">
+Los dedos siguen la asignación automática; la lista cubre el cuerpo, los brazos y las piernas.
+</Callout>

@@ -11,6 +11,7 @@
     "scene",
     "physics",
     "motion",
+    "mocap",
     "lip-sync",
     "---输出---",
     "virtual-camera",

@@ -362,7 +362,32 @@ dialog.pm > h2 .badge.ok { border-color: var(--white); }
 @keyframes rec-blink { 50% { background: var(--white); } }
 @media (prefers-reduced-motion: reduce) { .bar .btn.rec.rec-on { animation: none; } }
 .takes-list { list-style: none; margin: 8px 0 0; padding: 0; }
-.takes-list .take { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 6px 0; border-top: var(--thin); }
-.takes-list .take .tk-name { min-width: 0; }
-.takes-list .take .tk-meta { grid-column: 1; font-size: 11px; overflow-wrap: anywhere; }
-.takes-list .take .tk-del { grid-column: 2; grid-row: 2; }
+.takes-list .take { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-top: var(--thin); }
+.takes-list .take .tk-name { grid-column: 1; grid-row: 1; min-width: 0; }
+.takes-list .take .val { grid-column: 2; grid-row: 1; }
+.takes-list .take .tk-studio { grid-column: 3; grid-row: 1; }
+.takes-list .take .tk-meta { grid-column: 1 / span 2; grid-row: 2; font-size: 11px; overflow-wrap: anywhere; }
+.takes-list .take .tk-del { grid-column: 3; grid-row: 2; }
+
+/* Mocap STUDIO (src/app/studioUi.ts): a full screen like HOME. */
+.studio { display: none; position: fixed; left: 0; right: 0; bottom: 0; top: var(--top); z-index: 20; flex-direction: column; background: var(--paper); }
+body.on-studio .studio { display: flex; }
+body.on-studio.capture .studio { display: none; }
+.studio-bar { display: flex; align-items: stretch; background: var(--white); border-bottom: var(--rule); flex: none; min-height: 50px; }
+.studio-bar .btn { border-left: var(--rule); }
+.studio-body { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--left) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.studio-side { min-height: 0; overflow-y: auto; border-right: var(--rule); background: var(--paper); }
+.studio-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.studio-stage { flex: 1; min-height: 0; position: relative; background: var(--ink); }
+.studio-stage .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.studio-timeline { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-top: var(--rule); background: var(--white); flex: none; }
+.studio-timeline .st-scrub { flex: 1; min-width: 0; }
+.studio-timeline .val { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.studio .seg.disabled { opacity: 0.4; pointer-events: none; }
+.studio .sr-rig { width: 100%; }
+.studio .sr-bone { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 5px 0; border-top: var(--thin); }
+.studio .sr-bone.on { background: var(--white); box-shadow: inset 4px 0 0 var(--accent); padding-left: 8px; }
+.studio .sr-bone .lbl { font-size: 11px; }
+.studio .sr-bone select { min-width: 0; width: 100%; }
+.studio .sr-off { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 4px; }
+.studio .sr-off input { min-width: 0; width: 100%; }
