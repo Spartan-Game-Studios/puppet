@@ -7,6 +7,7 @@
 //! outputs after 100 hours (demo.rs).
 
 mod clips;
+mod takes;
 mod demo;
 mod library;
 mod mcp;
@@ -368,6 +369,13 @@ pub fn run() {
             clips::clips_delete,
             clips::clips_index_load,
             clips::clips_index_save,
+            takes::takes_location,
+            takes::take_create,
+            takes::take_append,
+            takes::take_write_meta,
+            takes::take_read,
+            takes::takes_list,
+            takes::take_delete,
             mcp::mcp_configure,
             mcp::mcp_status,
             mcp::mcp_reply,

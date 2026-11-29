@@ -98,9 +98,14 @@ body.on-home .settings-nav { display: none; }
 .bar .btn:hover { background: var(--white); color: var(--ink); }
 .bar .btn.accent { background: var(--accent); color: var(--ink); border-left: var(--rule); border-right: 0; }
 .bar .btn.accent:hover { background: var(--white); }
+/* Room for REC and TAKES in every language; the shortcuts stay in each button's tooltip. */
+@media (max-width: 1299px) {
+  .settings-nav .btn kbd { display: none; }
+}
 @media (max-width: 1240px) {
   .wide-only, .brand .ver { display: none; }
   .brand { padding: 0 12px; font-size: 18px; }
+  .settings-nav .btn { padding: 0 8px; }
 }
 
 /* ---- buttons & controls ---- */
@@ -350,3 +355,14 @@ body.capture .capture-hint.show { display: block; }
 .bar .btn { height: auto; }
 dialog.pm > h2 .badge { border-color: var(--white); margin-left: 4px; }
 dialog.pm > h2 .badge.ok { border-color: var(--white); }
+
+/* Mocap: RECORD (top bar) and the TAKES window (src/app/takesUi.ts). */
+.bar .btn.rec { border-left: var(--rule); font-variant-numeric: tabular-nums; }
+.bar .btn.rec.rec-on { background: var(--accent); color: var(--ink); animation: rec-blink 1s steps(2, start) infinite; }
+@keyframes rec-blink { 50% { background: var(--white); } }
+@media (prefers-reduced-motion: reduce) { .bar .btn.rec.rec-on { animation: none; } }
+.takes-list { list-style: none; margin: 8px 0 0; padding: 0; }
+.takes-list .take { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: center; padding: 6px 0; border-top: var(--thin); }
+.takes-list .take .tk-name { min-width: 0; }
+.takes-list .take .tk-meta { grid-column: 1; font-size: 11px; overflow-wrap: anywhere; }
+.takes-list .take .tk-del { grid-column: 2; grid-row: 2; }

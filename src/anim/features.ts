@@ -32,6 +32,8 @@ export interface MotionContext {
   gestures?: TrackerGestures;
   /** Diagnostics (main.ts passes debugLog with ?debuglog=1). */
   debug?: (line: string) => void;
+  /** Every emote / expression action as it runs (the mocap recorder logs them). */
+  onAction?: (action: Action, pressed: boolean) => void;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -63,6 +65,7 @@ export async function mountMotion(ctx: MotionContext) {
 
   // ---------------------------------------------------------------- actions
   function run(action: Action, pressed: boolean): void {
+    ctx.onAction?.(action, pressed);
     if (action.kind === 'picker') {
       if (pressed) picker.toggle();
       return;

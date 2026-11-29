@@ -153,6 +153,7 @@ export const APP_KEYS: Record<string, string> = {
   KeyO: t('motion.app.open'), KeyE: t('motion.app.env'), KeyH: t('motion.app.capture'), Escape: t('motion.app.leave'), KeyC: t('motion.app.calibrate'),
   KeyM: t('motion.app.mirror'), KeyT: t('motion.app.preview'), KeyV: t('motion.app.vmc'), KeyW: t('motion.app.vcam'), KeyD: t('motion.app.debug'),
   KeyF: t('motion.app.faceTab'), KeyP: t('motion.app.physicsTab'), KeyR: t('motion.app.settle'), KeyL: t('motion.app.home'), KeyI: t('motion.app.modelInfo'),
+  KeyX: t('mocap.app.record'), KeyJ: t('mocap.app.takes'),
   Digit1: t('motion.app.faceMode'), Digit2: t('motion.app.bodyMode'), Digit3: t('motion.app.handsMode'),
   Digit8: t('motion.app.physOff'), Digit9: t('motion.app.physStiff'), Digit0: t('motion.app.physNormal'),
   // HOME screen
