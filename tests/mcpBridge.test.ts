@@ -241,3 +241,63 @@ describe('mcp bridge: helpers', () => {
     expect(pins.list(av2)).toEqual([]);
   });
 });
+
+describe('mcp bridge: mocap studio tools', () => {
+  const RIG_ID = 'd'.repeat(64);
+  function studioSetup(demoLocked = false) {
+    const entries = [{ id: RIG_ID, ext: 'glb', name: 'Mannequin', family: 'unreal', score: 0.94, map: { chest: 'spine_04' }, offsets: {} }];
+    let loaded: { entry: (typeof entries)[0]; face: { found: number } } | null = null;
+    const rig = {
+      entries,
+      refresh: vi.fn(async () => {}),
+      get loaded() {
+        return loaded;
+      },
+      clip: { frames: 120 },
+      select: vi.fn(async (id: string) => {
+        loaded = { entry: entries.find((e) => e.id === id)!, face: { found: 48 } };
+      }),
+      configure: vi.fn(),
+      exportBytes: vi.fn(async () => ({ name: 'Sit - Mannequin.glb', glb: new ArrayBuffer(2048), face: true })),
+    };
+    const studio = {
+      open: vi.fn(async () => {}),
+      bake: vi.fn(async () => ({ frames: 120, fps: 30, from: 0, to: 3.966, arkit: new Float32Array([0, 0.5]) })),
+      rig,
+    };
+    const takes = {
+      list: vi.fn(async () => [{ id: 'e'.repeat(64), name: 'Sit', recording: false }, { id: 'f'.repeat(64), name: 'Live', recording: true }]),
+    };
+    const s = setup({ studio: () => studio as never, takes: takes as never, demoLocked: () => demoLocked, writeExport: async (name) => `/data/exports/${name}` });
+    return { ...s, studio, rig };
+  }
+
+  it('lists rigs and bakes a take found by name', async () => {
+    const { tools, studio } = studioSetup();
+    const list = await runTool(tools, 'rig_list');
+    expect(list.data).toMatchObject({ rigs: [{ id: RIG_ID, name: 'Mannequin', family: 'unreal', coreBones: '94%', remapped: 1 }] });
+    const r = await runTool(tools, 'studio_bake', { take: 'sit' });
+    expect(studio.open).toHaveBeenCalledWith('e'.repeat(64));
+    expect(r.data).toMatchObject({ frames: 120, fps: 30, to: 3.97, face: true });
+    expect((await runTool(tools, 'studio_bake', { take: 'Live' })).error).toMatch(/still recording/);
+    expect((await runTool(tools, 'studio_bake', { take: 'nope' })).error).toMatch(/no take 'nope'/);
+  });
+
+  it('exports onto a rig with the given choices', async () => {
+    const { tools, rig } = studioSetup();
+    const r = await runTool(tools, 'studio_export', { rig: 'Mannequin', root_motion: 'full' });
+    expect(rig.select).toHaveBeenCalledWith(RIG_ID);
+    expect(rig.configure).toHaveBeenCalledWith({ rootMotion: 'full', skeletonOnly: false, face: true });
+    expect(r.data).toMatchObject({ path: '/data/exports/Sit - Mannequin.glb', bytes: 2048, frames: 120, face: '48/52 ARKit shapes animated' });
+    expect((await runTool(tools, 'studio_export', { rig: 'x', root_motion: 'up' })).error).toMatch(/no rig 'x'/);
+    expect((await runTool(tools, 'studio_export', { rig: RIG_ID, root_motion: 'up' })).error).toMatch(/root_motion/);
+  });
+
+  it('refuses to export once the demo has ended, and says when the studio is missing', async () => {
+    const { tools, rig } = studioSetup(true);
+    expect((await runTool(tools, 'studio_export', { rig: RIG_ID })).error).toMatch(/demo has ended/);
+    expect(rig.exportBytes).not.toHaveBeenCalled();
+    const bare = setup();
+    expect((await runTool(bare.tools, 'rig_list')).error).toMatch(/studio is not available/);
+  });
+});

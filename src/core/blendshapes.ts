@@ -46,6 +46,24 @@ export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : Number.isFinite(v
 /** Normalise an expression name for matching: lower case, letters and digits only. */
 export const normName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
+const ARKIT_BY_NORM = new Map<string, number>(ARKIT_NAMES.map((a, i) => [normName(a), i]));
+
+/**
+ * The ARKit shape (index into ARKIT_NAMES) a blend shape or morph target name
+ * stands for, or undefined. Accepts the usual spellings: `jawOpen`, `JawOpen`,
+ * `jaw_open`, `eyeBlink_L` / `EyeBlink_L` / `eyeBlinkL`, and prefixes like
+ * `blendShape1.jawOpen`, `Key.jawOpen`, `ARKit_jawOpen`, `bs_jawOpen`.
+ */
+export function arkitIndex(name: string): number | undefined {
+  const tail = name.slice(name.lastIndexOf('.') + 1);
+  for (const raw of [tail, tail.replace(/^(arkit|bs|blendshape\d*|shape|key)[_\- ]?/i, '')]) {
+    const n = normName(raw);
+    const hit = ARKIT_BY_NORM.get(n) ?? (n.endsWith('l') ? ARKIT_BY_NORM.get(`${n.slice(0, -1)}left`) : n.endsWith('r') ? ARKIT_BY_NORM.get(`${n.slice(0, -1)}right`) : undefined);
+    if (hit !== undefined) return hit;
+  }
+  return undefined;
+}
+
 /**
  * Find the model's expression for each ARKit name. Matching ignores case and
  * punctuation, so `EyeBlinkLeft`, `eye_blink_left` and `eyeBlinkLeft` all match.

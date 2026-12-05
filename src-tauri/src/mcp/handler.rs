@@ -43,7 +43,8 @@ including shapes that exist under another naming (eyeBlink_L) and only need rena
 - Pose a look: expression_set holds an expression (exclusive=true to silence tracking), clip_play plays an \
 emote; reset with expression_set reset=true and clip_play stop=true.
 - Record motion: take_record action='start' / 'stop' writes a mocap take (every source kept separately); \
-take_list lists them.
+take_list lists them. studio_bake bakes one into an animation; studio_export puts it on an imported rig \
+(rig_list) and writes a GLB.
 - Debug tracking: tracking_stats and logs_recent; settings_get/settings_set change tracking mode, \
 smoothing, framing, background and physics mode.
 
@@ -240,7 +241,7 @@ pub mod tests {
     #[test]
     fn tools_json_is_well_formed() {
         let t = tools();
-        assert_eq!(t.len(), 17);
+        assert_eq!(t.len(), 20);
         let mut names: Vec<&str> = t.iter().map(|t| t.name.as_ref()).collect();
         for n in &names {
             assert!(n.chars().all(|c| c.is_ascii_lowercase() || c == '_'), "{n} is snake_case");

@@ -10,6 +10,9 @@
 //! hex characters) and an extension from a fixed list, entries that are
 //! symlinks are refused, and the import source path is only ever read.
 //!
+//! Exports made without a dialog (MCP `studio_export`) go to
+//! `<appData>/exports/<name>.glb`, the name reduced to a plain file name.
+//!
 //! `PUPPET_RIGS_DIR` (or `PUPPET_SETTINGS_DIR`, as `<dir>/rigs`) moves the
 //! store for tests.
 
@@ -166,6 +169,39 @@ pub fn mocap_save_glb(app: AppHandle, request: tauri::ipc::Request<'_>) -> Resul
     Ok(Some(path.display().to_string()))
 }
 
+/// A file name for an export: no directories, no control or reserved characters, `.glb` on the end.
+pub fn export_name(name: &str) -> String {
+    let base = name.rsplit(['/', '\\']).next().unwrap_or("");
+    let clean: String = base.chars().map(|c| if c.is_control() || "<>:\"|?*".contains(c) { '_' } else { c }).collect();
+    let clean = clean.trim().trim_start_matches('.').trim();
+    let stem = clean.strip_suffix(".glb").or_else(|| clean.strip_suffix(".GLB")).unwrap_or(clean);
+    let stem: String = stem.chars().take(120).collect();
+    format!("{}.glb", if stem.trim().is_empty() { "animation" } else { stem.trim() })
+}
+
+/// Write `body` as `<dir>/<name>.glb` (replacing an earlier export of that name); returns the path.
+pub fn write_export(dir: &Path, name: &str, body: &[u8]) -> Result<PathBuf, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let path = dir.join(export_name(name));
+    if std::fs::symlink_metadata(&path).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
+        return Err("export target is a symlink".into());
+    }
+    write_atomic(&path, body)?;
+    Ok(path)
+}
+
+/// Save an exported animation without asking (for agents, which can't answer
+/// a Save dialog): `<appData>/exports/<x-name>.glb`. Returns the path.
+#[tauri::command(async)]
+pub fn mocap_write_export(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
+        return Err("mocap_write_export expects a binary body".into());
+    };
+    let name = request.headers().get("x-name").and_then(|v| v.to_str().ok()).unwrap_or("animation.glb");
+    let dir = root(&app)?.parent().map(|p| p.join("exports")).ok_or("no data folder")?;
+    Ok(write_export(&dir, name, body)?.display().to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -213,6 +249,22 @@ mod tests {
         assert!(src.is_file(), "the original must never be touched");
         remove(&root, ID).unwrap();
         assert!(remove(&root, "..").is_err());
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn exports_stay_in_their_folder() {
+        assert_eq!(export_name("Sit - Mannequin"), "Sit - Mannequin.glb");
+        assert_eq!(export_name("Sit.glb"), "Sit.glb");
+        assert_eq!(export_name("../../etc/passwd"), "passwd.glb");
+        assert_eq!(export_name("C:\\x\\Walk"), "Walk.glb");
+        assert_eq!(export_name("a:b*c?"), "a_b_c_.glb");
+        assert_eq!(export_name(".."), "animation.glb");
+        assert_eq!(export_name(""), "animation.glb");
+        let d = scratch("export");
+        let p = write_export(&d.join("exports"), "../Walk", b"glTF").unwrap();
+        assert_eq!(p, d.join("exports").join("Walk.glb"));
+        assert_eq!(std::fs::read(&p).unwrap(), b"glTF");
         std::fs::remove_dir_all(&d).unwrap();
     }
 

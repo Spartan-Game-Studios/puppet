@@ -8,7 +8,10 @@
  * Desktop: src-tauri/src/rigs.rs (`<appData>/rigs/<sha256>/rig.<ext>` plus an
  * index). Browser and tests: in memory.
  */
-import { BufferGeometry, Euler, Float32BufferAttribute, MeshBasicMaterial, Quaternion, Uint16BufferAttribute, type Object3D, type SkinnedMesh } from 'three';
+import { BufferGeometry, Euler, Float32BufferAttribute, MeshBasicMaterial, NumberKeyframeTrack, Quaternion, Uint16BufferAttribute, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { ARKIT_NAMES, arkitIndex } from '../core/blendshapes';
+
+export { arkitIndex };
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { isTauri } from '../app/platform';
 import { parseClipFile } from '../anim/library';
@@ -107,6 +110,8 @@ export interface LoadedRig {
   target: RigTarget;
   /** Names of the nodes a bone can map to, in hierarchy order. */
   nodeNames: string[];
+  /** Meshes with ARKit-named shapes, for the face (see arkitMorphs). */
+  face: FaceMorphs;
 }
 
 /** The map prepareRig takes (rig node name -> VRM bone): the detected one with the entry's corrections. */
@@ -129,7 +134,7 @@ export async function loadRig(entry: RigEntry, bytes: ArrayBuffer): Promise<Load
   root.traverse((o) => {
     if (o.name && ((o as { isBone?: boolean }).isBone || o.children.length)) nodeNames.push(o.name);
   });
-  return { entry, root, target, nodeNames };
+  return { entry, root, target, nodeNames, face: arkitMorphs(root) };
 }
 
 /** A new entry for imported bytes (the id is the file's SHA-256). */
@@ -174,16 +179,71 @@ export function mirrorOffset(bone: string, o: Offset): [string, Offset] {
   return [other, [o[0], -o[1], -o[2]]];
 }
 
+// ---------------------------------------------------------------- face
+
+/** Per mesh, which of its morph targets each ARKit shape drives. */
+export interface FaceMorphs {
+  meshes: { mesh: Mesh; pairs: [arkit: number, morph: number][] }[];
+  /** How many of the 52 ARKit shapes the rig has (on any mesh). */
+  found: number;
+}
+
+export function arkitMorphs(root: Object3D): FaceMorphs {
+  const meshes: FaceMorphs['meshes'] = [];
+  const seen = new Set<number>();
+  root.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh || !m.morphTargetDictionary || !m.morphTargetInfluences?.length) return;
+    const pairs: [number, number][] = [];
+    for (const [name, morph] of Object.entries(m.morphTargetDictionary)) {
+      const a = arkitIndex(name);
+      if (a === undefined) continue;
+      pairs.push([a, morph]);
+      seen.add(a);
+    }
+    if (pairs.length) meshes.push({ mesh: m, pairs });
+  });
+  return { meshes, found: seen.size };
+}
+
+/**
+ * The baked face (frames × 52 ARKit values) as one weights track per mesh: all
+ * of a mesh's morph targets per key, as glTF animates them. Shapes that aren't
+ * ARKit keep their current weight.
+ */
+export function faceTracks(face: FaceMorphs, arkit: Float32Array, fps: number): NumberKeyframeTrack[] {
+  const n = ARKIT_NAMES.length;
+  const frames = Math.floor(arkit.length / n);
+  const times = Float32Array.from({ length: frames }, (_, f) => f / fps);
+  return face.meshes.map(({ mesh, pairs }) => {
+    const count = mesh.morphTargetInfluences!.length;
+    const values = new Float32Array(frames * count);
+    for (let f = 0; f < frames; f++) {
+      values.set(mesh.morphTargetInfluences!, f * count);
+      for (const [a, morph] of pairs) values[f * count + morph] = arkit[f * n + a];
+    }
+    return new NumberKeyframeTrack(`${mesh.uuid}.morphTargetInfluences`, times, values);
+  });
+}
+
 // ---------------------------------------------------------------- apply & export
 
 export function applyToRig(src: SourceClip, rig: LoadedRig, rootMotion: RigRootMotion = 'inplace'): RigClip {
   return retargetToRig(withOffsets(src, rig.entry.offsets), rig.target, { rootMotion });
 }
 
-/** The rig with its animation as GLB. `skeletonOnly` leaves the meshes out (bones and animation). */
-export async function exportRigGlb(rig: LoadedRig, clip: RigClip, opts: { name?: string; skeletonOnly?: boolean } = {}): Promise<ArrayBuffer> {
+/**
+ * The rig with its animation as GLB. `skeletonOnly` leaves the meshes out
+ * (bones and animation). `face` (frames × 52 ARKit values, at the clip's rate)
+ * animates the rig's ARKit-named shapes; it needs the meshes.
+ */
+export async function exportRigGlb(rig: LoadedRig, clip: RigClip, opts: { name?: string; skeletonOnly?: boolean; face?: Float32Array } = {}): Promise<ArrayBuffer> {
   const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
   const anim = toAnimationClip(clip, opts.name ?? clip.name);
+  if (opts.face && !opts.skeletonOnly && rig.face.meshes.length) {
+    anim.tracks.push(...faceTracks(rig.face, opts.face, clip.fps));
+    anim.resetDuration();
+  }
   let root = rig.root;
   if (opts.skeletonOnly) root = skeletonOnly(rig.root);
   // Export from the rest pose: put every node back to its rest local first.
@@ -227,6 +287,12 @@ function skeletonOnly(src: Object3D): Object3D {
     keep.morphTargetDictionary = undefined;
   }
   return root;
+}
+
+/** Save without asking (MCP): `<appData>/exports/<name>` on desktop, a download in the browser. Returns the path. */
+export async function writeExport(name: string, bytes: ArrayBuffer): Promise<string> {
+  if (isTauri) return invoke<string>('mocap_write_export', new Uint8Array(bytes), { headers: { 'x-name': name } });
+  return (await saveGlb(name, bytes)) ?? name;
 }
 
 /** Save bytes where the user picks (desktop), or download them (browser). Returns the path, or null. */

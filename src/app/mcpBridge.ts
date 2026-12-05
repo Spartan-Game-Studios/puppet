@@ -18,7 +18,9 @@
  * Messages returned to the agent are English on purpose (they are read by an
  * LLM, not shown in the UI). User-visible UI strings are in MCP_STRINGS.
  */
+import { writeExport, type RigEntry } from '../mocap/rigs';
 import type { TakeMeta } from '../mocap/takes';
+import type { Studio } from './studioUi';
 import './mcpBridge.css';
 import { Box3, Mesh, PerspectiveCamera, Texture, Vector2, Vector3, type BufferGeometry, type Material, type SkinnedMesh } from 'three';
 import { VRMHumanBoneList, VRMRequiredHumanBoneName, type VRMHumanBoneName } from '@pixiv/three-vrm';
@@ -177,6 +179,10 @@ export interface McpBridgeDeps {
     list(): Promise<TakeMeta[]>;
     recorder: { readonly recording: boolean; readonly elapsed: number; readonly meta: TakeMeta | null };
   };
+  /** The mocap studio (src/app/studioUi.ts). Optional: tools say so when missing. */
+  studio?(): Studio | null;
+  /** Where studio_export writes (default: rigs.ts writeExport, `<appData>/exports`). */
+  writeExport?(name: string, bytes: ArrayBuffer): Promise<string>;
   /** Where to put the on/off control (e.g. a div in the VMC modal). Optional. */
   mount?: HTMLElement | null;
   /** Translation (default: MCP_STRINGS). */
@@ -466,6 +472,66 @@ export function createMcpTools(deps: McpBridgeDeps): Record<string, ToolFn> {
       const tk = deps.takes ?? fail('mocap takes are not available here');
       const list = await tk.list();
       return { data: { takes: list.map((m) => ({ id: m.id, name: m.name, createdAt: m.createdAt, duration: m.duration, recording: m.recording, model: m.avatar.name, counts: m.counts })) } };
+    },
+
+    rig_list: async () => {
+      const st = deps.studio?.() ?? fail('the mocap studio is not available here');
+      await st.rig.refresh();
+      return {
+        data: {
+          rigs: st.rig.entries.map((e) => ({
+            id: e.id,
+            name: e.name,
+            format: e.ext,
+            family: e.family,
+            coreBones: `${Math.round(e.score * 100)}%`,
+            remapped: Object.keys(e.map).length,
+            offsets: Object.keys(e.offsets).length,
+            selected: st.rig.loaded?.entry.id === e.id,
+          })),
+        },
+      };
+    },
+
+    studio_bake: async (args) => {
+      const st = deps.studio?.() ?? fail('the mocap studio is not available here');
+      const tk = deps.takes ?? fail('mocap takes are not available here');
+      const q = str(args.take, 'take', true)!;
+      const all = await tk.list();
+      const low = q.toLowerCase();
+      const m = all.find((x) => x.id === q) ?? all.find((x) => x.name.toLowerCase() === low) ?? fail(`no take '${q}' (see take_list)`);
+      if (m.recording) fail(`take '${m.name}' is still recording: stop it with take_record action='stop'`);
+      await st.open(m.id);
+      const b = (await st.bake()) ?? fail('the bake failed: is the model the take was recorded on still in the library?');
+      const face = b.arkit.some((v) => v > 0.01);
+      return { data: { take: { id: m.id, name: m.name }, frames: b.frames, fps: b.fps, from: round(b.from), to: round(b.to), face } };
+    },
+
+    studio_export: async (args) => {
+      const st = deps.studio?.() ?? fail('the mocap studio is not available here');
+      if (deps.demoLocked()) fail('Refused: the VPuppet demo has ended, so exporting is off.');
+      const q = str(args.rig, 'rig', true)!;
+      await st.rig.refresh();
+      const low = q.toLowerCase();
+      const e: RigEntry =
+        st.rig.entries.find((x) => x.id === q) ?? st.rig.entries.find((x) => x.name.toLowerCase() === low) ?? fail(`no rig '${q}' (see rig_list)`);
+      const rootMotion = oneOf(args.root_motion, 'root_motion', ['inplace', 'full', 'off'] as const);
+      const skeletonOnly = args.skeleton_only === undefined ? undefined : args.skeleton_only === true;
+      const wantFace = args.face === undefined ? true : args.face === true;
+      if (st.rig.loaded?.entry.id !== e.id) await st.rig.select(e.id);
+      st.rig.configure({ rootMotion: rootMotion ?? 'inplace', skeletonOnly: skeletonOnly ?? false, face: wantFace });
+      const out = (await st.rig.exportBytes()) ?? fail('nothing to export: bake a take first (studio_bake)');
+      const path = await (deps.writeExport ?? writeExport)(out.name, out.glb);
+      const faceShapes = st.rig.loaded?.face.found ?? 0;
+      return {
+        data: {
+          path,
+          bytes: out.glb.byteLength,
+          rig: { id: e.id, name: e.name, family: e.family },
+          frames: st.rig.clip?.frames ?? 0,
+          face: out.face ? `${faceShapes}/${ARKIT_NAMES.length} ARKit shapes animated` : wantFace ? (skeletonOnly ? 'off (skeleton only)' : 'none: the rig has no ARKit shapes') : 'off',
+        },
+      };
     },
 
     clip_play: async (args) => {

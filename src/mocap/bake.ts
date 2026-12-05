@@ -13,6 +13,7 @@
  * bindClip (any VRM) or retargetToRig (any imported rig).
  */
 import { Quaternion, Vector3 } from 'three';
+import { ARKIT_NAMES, arkitIndex } from '../core/blendshapes';
 import { DIR_CHILD, VRM_BONES, VRM_PARENT } from '../anim/rigMap';
 import { toVrmBone, toVrmDir, type SourceClip } from '../anim/retarget';
 import { targetRig } from '../anim/target';
@@ -47,6 +48,13 @@ export interface BakedTake {
   clip: SourceClip;
   /** The model's expression names and their values per frame (frames × names). */
   expressions: { names: string[]; values: Float32Array };
+  /**
+   * The face as the 52 ARKit values per frame (frames × ARKIT_NAMES, in that
+   * order), whatever the model: from the webcam after calibration and gains, or
+   * from VMC when the face region comes from there. Exported as morph-target
+   * animation onto rigs with ARKit-named shapes. Holds the last face seen.
+   */
+  arkit: Float32Array;
   fps: number;
   frames: number;
   /** The span of the take baked, seconds. */
@@ -55,6 +63,19 @@ export interface BakedTake {
 }
 
 const _q = new Quaternion();
+
+/** Received blend shapes (any naming VMC senders use) -> ARKit slots; false if none matched. */
+function blendsToArkit(blends: Record<string, number>, out: Float32Array): boolean {
+  let any = false;
+  for (const [name, v] of Object.entries(blends)) {
+    const i = arkitIndex(name);
+    if (i !== undefined && Number.isFinite(v)) {
+      out[i] = Math.min(1, Math.max(0, v));
+      any = true;
+    }
+  }
+  return any;
+}
 
 /** Bake on `avatar`. Its pose is left wherever the last frame put it. */
 export async function bakeTake(take: Take, avatar: Avatar, o: BakeOptions = {}): Promise<BakedTake> {
@@ -86,6 +107,8 @@ export async function bakeTake(take: Take, avatar: Avatar, o: BakeOptions = {}):
   const hips = new Float32Array(frames * 3);
   const names = [...avatar.expressionNames];
   const values = new Float32Array(frames * names.length);
+  const arkit = new Float32Array(frames * ARKIT_NAMES.length);
+  const faceNow = new Float32Array(ARKIT_NAMES.length);
   const world = new Map<string, Quaternion>();
 
   // Warm up from the take's start so the filters have settled by `from`.
@@ -121,6 +144,9 @@ export async function bakeTake(take: Take, avatar: Avatar, o: BakeOptions = {}):
       d.toArray(hips, f * 3);
     }
     names.forEach((n, i) => (values[f * names.length + i] = avatar.expressionValues.get(n) ?? 0));
+    const vmcFace = useVmc && regions.face === 'vmc' && vi > 0 && blendsToArkit(take.vmc[vi - 1].frame.blends, faceNow);
+    if (!vmcFace && applier.lastFace) ARKIT_NAMES.forEach((a, i) => (faceNow[i] = applier.lastFace!.values[a] ?? 0));
+    arkit.set(faceNow, f * ARKIT_NAMES.length);
     if (f % 15 === 0) {
       o.onProgress?.(f / frames);
       await new Promise((r) => setTimeout(r, 0)); // keep the UI alive on long takes
@@ -137,6 +163,7 @@ export async function bakeTake(take: Take, avatar: Avatar, o: BakeOptions = {}):
   return {
     clip: { name: take.meta.name, rig: 'vrm', fps, frames, deltas, restDirs, hips },
     expressions: { names, values },
+    arkit,
     fps,
     frames,
     from,

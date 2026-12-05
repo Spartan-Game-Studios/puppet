@@ -509,5 +509,77 @@
       "destructiveHint": false,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "rig_list",
+    "description": "The humanoid rigs imported into the mocap studio (GLB/FBX characters a take can be exported onto): id, name, detected family (mixamo, unreal, rigify, daz, vrm, generic) and how much of the core skeleton was recognised, how many of the 52 ARKit face shapes it has, and how many bones the user re-mapped or offset.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "studio_bake",
+    "description": "Open a recorded take in the mocap studio and bake it into an animation (it replays the take through VPuppet's solvers, as it looked live). `take` is a take id or name from take_list. Uses every recorded source with the take's own region choices. Returns frames, fps, the baked span in seconds, and whether a face was captured. Needed before studio_export.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "take": {
+          "type": "string",
+          "description": "Take id or name (take_list)."
+        }
+      },
+      "required": [
+        "take"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "studio_export",
+    "description": "Export the studio's current bake onto an imported rig as a GLB file, written to VPuppet's exports folder (no dialog). `rig` is a rig id or name from rig_list. Options: root_motion 'inplace' (default) | 'full' | 'off' for how the hips travel; skeleton_only leaves the meshes out; face (default true) animates the rig's ARKit-named shapes, which needs the meshes. Refused once the Steam demo has ended. Returns the file path and size.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "rig": {
+          "type": "string",
+          "description": "Rig id or name (rig_list)."
+        },
+        "root_motion": {
+          "type": "string",
+          "enum": [
+            "inplace",
+            "full",
+            "off"
+          ]
+        },
+        "skeleton_only": {
+          "type": "boolean"
+        },
+        "face": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "rig"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
   }
 ]
