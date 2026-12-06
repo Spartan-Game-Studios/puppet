@@ -20,8 +20,10 @@
           <button class="btn" data-modal="hotkeys" title="Keyboard, gamepad and gesture bindings (K)" data-i18n-title="nav.hotkeysTitle"><span data-i18n="nav.hotkeys">HOTKEYS</span> <kbd>K</kbd></button>
           <button class="btn" data-modal="lipsync" title="Microphone lip sync (S)" data-i18n-title="nav.lipsyncTitle"><span data-i18n="nav.lipsync">LIP SYNC</span> <kbd>S</kbd></button>
           <button class="btn" data-modal="vmc" title="VMC protocol output (N)" data-i18n-title="nav.vmcTitle"><span data-i18n="nav.vmc">VMC</span> <kbd>N</kbd></button>
+          <button class="btn" data-modal="takes" title="Recorded mocap takes (J)" data-i18n-title="mocap.takesTitle"><span data-i18n="mocap.takes">TAKES</span> <kbd>J</kbd></button>
         </nav>
         <div class="grow"></div>
+        <button id="btn-rec" class="btn rec" aria-pressed="false" title="Record a mocap take: every source kept separately (X)" data-i18n-title="mocap.recTitle"><span class="rec-label" data-i18n="mocap.rec">REC</span> <kbd>X</kbd></button>
         <button id="btn-capture" class="btn accent" title="Hide all UI for OBS window capture" data-i18n-title="top.captureTitle"><span><span data-i18n="top.capture">CAPTURE</span><span class="wide-only" data-i18n="top.captureWide"> VIEW</span></span> <kbd>H</kbd></button>
       </header>
 
@@ -288,6 +290,12 @@
           <section class="block">
             <h2><span class="idx">N</span><span data-i18n="mcp.title">AI AGENTS (MCP)</span></h2>
             <div id="mcp-controls"></div>
+          </section>
+        </div>
+        <div data-modal="takes" data-idx="J" data-title="TAKES" data-i18n-attr="data-title=mocap.takes">
+          <section class="block">
+            <h2><span class="idx">J</span><span data-i18n="mocap.takes">TAKES</span></h2>
+            <div id="takes-controls"></div>
           </section>
         </div>
         <div data-modal="model-info" data-idx="I" data-title="MODEL INFO" data-i18n-attr="data-title=modal.modelInfo">

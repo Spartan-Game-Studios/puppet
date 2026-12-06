@@ -18,6 +18,8 @@ export interface VmcInDeps {
   avatar(): Avatar | null;
   setStatus(s: string, err?: boolean): void;
   mount: HTMLElement | null;
+  /** Each new frame as it arrives (the mocap recorder). */
+  onFrame?: (frame: VmcInFrame) => void;
 }
 
 export interface VmcIn {
@@ -162,6 +164,7 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
             if (f) {
               seq = f.seq;
               input.set(f);
+              deps.onFrame?.(f);
             }
           })
           .catch(() => {})
@@ -171,6 +174,7 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
     },
     inject(frame) {
       input.set(frame);
+      deps.onFrame?.(frame);
     },
     apply,
     stop() {

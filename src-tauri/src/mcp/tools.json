@@ -469,5 +469,45 @@
       "idempotentHint": true,
       "openWorldHint": false
     }
+  },
+  {
+    "name": "take_record",
+    "description": "Record a mocap take, or stop one: `action` 'start' | 'stop' | 'status'. A take keeps every source separately (webcam tracking, VMC from SlimeVR or the iPhone app, hotkey expressions and emotes) for the studio to bake later. Returns the take's meta (id, name, duration, counts per source).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "start",
+            "stop",
+            "status"
+          ]
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "take_list",
+    "description": "The recorded mocap takes, newest first: id, name, created, duration in seconds, the model on the stage when recorded, lines per source (webcam, vmc, events), and whether one is still recording.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
   }
 ]

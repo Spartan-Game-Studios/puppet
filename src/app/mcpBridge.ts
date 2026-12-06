@@ -18,6 +18,7 @@
  * Messages returned to the agent are English on purpose (they are read by an
  * LLM, not shown in the UI). User-visible UI strings are in MCP_STRINGS.
  */
+import type { TakeMeta } from '../mocap/takes';
 import './mcpBridge.css';
 import { Box3, Mesh, PerspectiveCamera, Texture, Vector2, Vector3, type BufferGeometry, type Material, type SkinnedMesh } from 'three';
 import { VRMHumanBoneList, VRMRequiredHumanBoneName, type VRMHumanBoneName } from '@pixiv/three-vrm';
@@ -168,6 +169,13 @@ export interface McpBridgeDeps {
     framing(f: Framing): void;
     background(kind: BackgroundChoice, color?: string): void;
     physicsMode(m: PhysicsMode): void;
+  };
+  /** Mocap takes (src/app/takesUi.ts). Optional: tools say so when missing. */
+  takes?: {
+    start(): Promise<TakeMeta>;
+    stop(): Promise<TakeMeta | null>;
+    list(): Promise<TakeMeta[]>;
+    recorder: { readonly recording: boolean; readonly elapsed: number; readonly meta: TakeMeta | null };
   };
   /** Where to put the on/off control (e.g. a div in the VMC modal). Optional. */
   mount?: HTMLElement | null;
@@ -443,6 +451,21 @@ export function createMcpTools(deps: McpBridgeDeps): Record<string, ToolFn> {
           clips: m!.library.all().map((d) => ({ id: d.id, label: d.label, kind: d.kind, mask: d.mask, loop: d.loop, imported: d.id.startsWith('user:'), playing: playing.has(d.id) })),
         },
       };
+    },
+
+    take_record: async (args) => {
+      const tk = deps.takes ?? fail('mocap takes are not available here');
+      const action = oneOf(args.action, 'action', ['start', 'stop', 'status'] as const) ?? fail('action is required');
+      if (action === 'start') await tk.start();
+      else if (action === 'stop') await tk.stop();
+      const m = tk.recorder.meta;
+      return { data: { recording: tk.recorder.recording, elapsed: tk.recorder.recording ? tk.recorder.elapsed : (m?.duration ?? 0), take: m } };
+    },
+
+    take_list: async () => {
+      const tk = deps.takes ?? fail('mocap takes are not available here');
+      const list = await tk.list();
+      return { data: { takes: list.map((m) => ({ id: m.id, name: m.name, createdAt: m.createdAt, duration: m.duration, recording: m.recording, model: m.avatar.name, counts: m.counts })) } };
     },
 
     clip_play: async (args) => {
