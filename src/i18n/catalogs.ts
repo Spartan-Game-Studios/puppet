@@ -7,12 +7,13 @@ import * as doctor from './strings/doctor';
 import * as help from './strings/help';
 import * as library from './strings/library';
 import * as mcp from './strings/mcp';
+import * as settingsStrings from './strings/settings';
 import * as motion from './strings/motion';
 import * as shell from './strings/shell';
 import * as stage from './strings/stage';
 import * as vmcin from './strings/vmcin';
 
-const areas = [shell, stage, library, motion, mcp, doctor, vmcin, help] as const;
+const areas = [shell, stage, library, motion, mcp, doctor, vmcin, help, settingsStrings] as const;
 
 type Merge<A extends readonly { en: object }[]> = A extends readonly [infer H extends { en: object }, ...infer R extends { en: object }[]]
   ? H['en'] & Merge<R>

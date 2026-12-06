@@ -22,6 +22,7 @@
           <button class="btn" data-modal="vmc" title="VMC protocol output (N)" data-i18n-title="nav.vmcTitle"><span data-i18n="nav.vmc">VMC</span> <kbd>N</kbd></button>
         </nav>
         <div class="grow"></div>
+        <button id="btn-settings" class="btn settings-btn" data-modal="settings" title="App settings: crash reports and privacy" data-i18n-title="settings.navTitle" data-i18n-aria="settings.nav" aria-label="SETTINGS"><svg class="gear" viewBox="-12 -12 24 24" aria-hidden="true"><g fill="currentColor"><rect x="-2" y="-11" width="4" height="5" transform="rotate(0)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(45)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(90)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(135)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(180)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(225)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(270)"/><rect x="-2" y="-11" width="4" height="5" transform="rotate(315)"/></g><circle r="5.5" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="wide-only" data-i18n="settings.nav">SETTINGS</span></button>
         <button id="btn-help" class="btn help-btn" data-modal="help" title="Discord and bug reports (F1)" data-i18n-title="help.navTitle"><span data-i18n="help.nav">HELP</span> <kbd>F1</kbd></button>
         <button id="btn-capture" class="btn accent" title="Hide all UI for OBS window capture" data-i18n-title="top.captureTitle"><span><span data-i18n="top.capture">CAPTURE</span><span class="wide-only" data-i18n="top.captureWide"> VIEW</span></span> <kbd>H</kbd></button>
       </header>
@@ -273,6 +274,23 @@
         <div data-modal="motion" data-idx="A" data-title="MOTION" data-i18n-attr="data-title=modal.motion"><section class="block" id="motion-block"></section></div>
         <div data-modal="hotkeys" data-idx="K" data-title="HOTKEYS" data-i18n-attr="data-title=modal.hotkeys"><section class="block" id="hotkeys-block"></section></div>
         <div data-modal="lipsync" data-idx="S" data-title="LIP SYNC" data-i18n-attr="data-title=modal.lipsync"><section class="block" id="lipsync-block"></section></div>
+        <div data-modal="settings" data-idx="⚙" data-title="SETTINGS" data-i18n-attr="data-title=settings.title" data-center>
+          <!-- Left: one button per section; right: the chosen section (src/app/appSettings.ts mountSettingsNav). -->
+          <div class="settings-layout">
+            <nav class="settings-side" role="tablist" aria-orientation="vertical" aria-label="SETTINGS" data-i18n-aria="settings.title">
+              <button type="button" role="tab" data-pane="settings-display"><span class="idx">01</span><span data-i18n="settings.display">DISPLAY</span></button>
+              <button type="button" role="tab" data-pane="settings-a11y"><span class="idx">02</span><span data-i18n="settings.a11y">ACCESSIBILITY</span></button>
+              <button type="button" role="tab" data-pane="settings-language"><span class="idx">03</span><span data-i18n="settings.language">LANGUAGE</span></button>
+              <button type="button" role="tab" data-pane="privacy-block"><span class="idx">04</span><span data-i18n="settings.crashTitle">DIAGNOSTIC DATA</span></button>
+            </nav>
+            <div class="settings-panes">
+              <section class="block settings-block" id="settings-display" role="tabpanel"></section>
+              <section class="block settings-block" id="settings-a11y" role="tabpanel" hidden></section>
+              <section class="block settings-block" id="settings-language" role="tabpanel" hidden></section>
+              <section class="block settings-block privacy-block" id="privacy-block" role="tabpanel" hidden></section>
+            </div>
+          </div>
+        </div>
         <div data-modal="help" data-idx="?" data-title="HELP" data-i18n-attr="data-title=help.title"><section class="block help-block" id="help-block"></section></div>
         <div data-modal="vmc" data-idx="N" data-title="VMC OUT" data-i18n-attr="data-title=modal.vmc">
           <section class="block">

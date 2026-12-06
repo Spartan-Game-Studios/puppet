@@ -3,9 +3,9 @@
 .vcam-controls { display: flex; flex-direction: column; gap: 8px; }
 .vc-switch .vc-onoff { min-width: 30px; padding: 1px 4px; border: var(--thin); text-align: center; font-size: 10px; font-weight: 800; }
 .vc-switch .vc-onoff::after { content: attr(data-off); color: var(--mute); }
-.vc-switch input:checked ~ .vc-onoff { background: var(--accent); border-color: var(--ink); }
+.vc-switch input:checked ~ .vc-onoff { background: var(--accent); border-color: var(--on-accent); }
 .vc-switch input:checked ~ .vc-onoff::after { content: attr(data-on); color: var(--ink); }
 .vc-ext { display: flex; flex-direction: column; gap: 8px; }
 .vc-ext.hidden { display: none; }
-.vc-ext .btn.accent { background: var(--accent); }
-.vc-ext .vc-uninstall.on { background: var(--accent); color: var(--ink); }
+.vc-ext .btn.accent { background: var(--accent); color: var(--on-accent); }
+.vc-ext .vc-uninstall.on { background: var(--accent); color: var(--on-accent); }

@@ -6,6 +6,13 @@
   --white: #ffffff;
   --accent: #ff3b00;
   --mute: #7c7c78;
+  /* Text on the accent colour: dark in every theme, so any accent stays readable. */
+  --on-accent: #0a0a0a;
+  /* Light greys: image wells, faint row lines, placeholders. */
+  --soft: #dcdcd6;
+  --soft-line: #e2e2dc;
+  --soft-border: #c4c4be;
+  --placeholder: #b4b4ae;
   --rule: 3px solid var(--ink);
   --thin: 1px solid var(--ink);
   --left: 248px;
@@ -81,13 +88,13 @@ body.on-home .settings-nav { display: none; }
 }
 .badge.ok { background: var(--ink); color: var(--white); }
 .badge.info { background: var(--white); color: var(--ink); }
-.badge.warn { background: var(--accent); color: var(--ink); border-color: var(--accent); }
+.badge.warn { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .badge.unknown { background: transparent; color: var(--white); border-style: dashed; }
 .pm .badge, .block .badge { border-color: var(--ink); }
 .pm .badge.unknown { color: var(--ink); }
 .brand {
   display: flex; align-items: center; padding: 0 16px; font-weight: 800; font-size: 20px;
-  letter-spacing: 0.08em; background: var(--accent); color: var(--ink); border-right: var(--rule);
+  letter-spacing: 0.08em; background: var(--accent); color: var(--on-accent); border-right: var(--rule);
 }
 .brand .ver { font-size: 10px; font-weight: 700; margin-left: 8px; letter-spacing: 0; }
 .bar .cell { display: flex; align-items: center; gap: 8px; padding: 0 14px; border-right: 1px solid #444; min-width: 0; }
@@ -96,7 +103,7 @@ body.on-home .settings-nav { display: none; }
 .grow { flex: 1; }
 .bar .btn { border: 0; border-right: 1px solid #444; background: var(--ink); color: var(--white); }
 .bar .btn:hover { background: var(--white); color: var(--ink); }
-.bar .btn.accent { background: var(--accent); color: var(--ink); border-left: var(--rule); border-right: 0; }
+.bar .btn.accent { background: var(--accent); color: var(--on-accent); border-left: var(--rule); border-right: 0; }
 .bar .btn.accent:hover { background: var(--white); }
 @media (max-width: 1240px) {
   .wide-only, .brand .ver { display: none; }
@@ -110,9 +117,9 @@ body.on-home .settings-nav { display: none; }
   display: inline-flex; align-items: center; justify-content: center;
 }
 .btn:hover { background: var(--ink); color: var(--white); }
-.btn:active { background: var(--accent); color: var(--ink); }
+.btn:active { background: var(--accent); color: var(--on-accent); }
 .btn.ghost { background: transparent; }
-.btn.on { background: var(--accent); }
+.btn.on { background: var(--accent); color: var(--on-accent); }
 .btn:focus-visible, .seg button:focus-visible, select:focus-visible, input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 /* Gamepad navigation (src/app/padNav.ts): always show where focus is. */
 body.pad-nav :focus { outline: 3px solid var(--accent); outline-offset: -3px; }
@@ -129,7 +136,7 @@ select {
 input[type='checkbox'] {
   appearance: none; width: 16px; height: 16px; border: var(--rule); background: var(--white); margin: 0; flex: none; cursor: pointer;
 }
-input[type='checkbox']:checked { background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect x='2' y='2' width='6' height='6' fill='%230a0a0a'/%3E%3C/svg%3E") center/10px no-repeat; }
+input[type='checkbox']:checked { background: var(--accent) linear-gradient(var(--on-accent), var(--on-accent)) center/6px 6px no-repeat; }
 input[type='range'] { appearance: none; height: 16px; background: transparent; width: 100%; margin: 0; cursor: pointer; }
 input[type='range']::-webkit-slider-runnable-track { height: 6px; background: var(--white); border: var(--thin); }
 input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 18px; margin-top: -7px; background: var(--ink); border: 0; }
@@ -169,7 +176,7 @@ h3 {
 .seg button:last-child { border-right: 0; }
 .seg button kbd { margin-left: 5px; }
 .seg button:hover { background: var(--ink); color: var(--white); }
-.seg button.on { background: var(--accent); color: var(--ink); }
+.seg button.on { background: var(--accent); color: var(--on-accent); }
 .swatches { display: flex; gap: 6px; }
 .swatches button { width: 28px; height: 28px; border: var(--rule); cursor: pointer; padding: 0; }
 .swatches button.on { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -219,7 +226,7 @@ details.grouping .row .lbl { white-space: nowrap; overflow: hidden; text-overflo
   display: block; font-family: inherit; font-size: 10px; font-weight: 700; padding: 6px 8px; border: var(--rule);
   background: var(--ink); color: var(--white); white-space: pre-wrap; word-break: break-all; cursor: copy; user-select: all;
 }
-.cmd.copied { background: var(--accent); color: var(--ink); }
+.cmd.copied { background: var(--accent); color: var(--on-accent); }
 .hidden { display: none !important; }
 .state-run { color: var(--accent); }
 
@@ -240,7 +247,7 @@ details.grouping .row .lbl { white-space: nowrap; overflow: hidden; text-overflo
 }
 .empty.hidden { display: none; }
 .drop {
-  position: absolute; inset: 16px; border: 6px dashed var(--ink); background: rgba(255, 59, 0, 0.85); z-index: 5;
+  position: absolute; inset: 16px; border: 6px dashed var(--ink); background: color-mix(in srgb, var(--accent) 85%, transparent); color: var(--on-accent); z-index: 5;
   display: none; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; letter-spacing: 0.1em;
 }
 .drop.on { display: flex; }
@@ -277,7 +284,7 @@ details.grouping .row .lbl { white-space: nowrap; overflow: hidden; text-overflo
   display: inline-flex; align-items: center; gap: 6px; border: var(--rule); background: var(--white); padding: 0 8px; height: 26px;
   font-size: 10px; font-weight: 800; cursor: pointer; flex: 1;
 }
-.tog:has(input:checked) { background: var(--accent); }
+.tog:has(input:checked) { background: var(--accent); color: var(--on-accent); }
 .tog kbd { margin-left: auto; }
 
 /* ---- card section (#tpl-csec) ---- */
@@ -312,9 +319,15 @@ body.no-debug .debug-ov { display: none; }
 /* ---- modal (#tpl-modal, src/app/modal.ts): docked right so the avatar stays in view ---- */
 dialog.pm {
   position: fixed; inset: calc(var(--top) + 8px) 8px auto auto; margin: 0; padding: 0; width: min(440px, calc(100vw - 16px));
-  max-height: calc(100vh - var(--top) - var(--bottom) - 16px); border: var(--rule); background: var(--paper); color: var(--ink);
+  max-height: calc((100vh - var(--top) - var(--bottom) - 16px) / var(--ui-zoom, 1)); border: var(--rule); background: var(--paper); color: var(--ink);
 }
 dialog.pm[open] { display: flex; flex-direction: column; }
+/* SETTINGS: centred on the window, wider (nothing on the stage to keep in view). */
+/* --ui-zoom: set only in a browser, where INTERFACE SIZE is CSS zoom and viewport units don't scale with it. */
+dialog.pm.pm-center { inset: 0; margin: auto; width: min(880px, calc((100vw - 32px) / var(--ui-zoom, 1))); height: min(680px, calc((100vh - 32px) / var(--ui-zoom, 1))); max-height: none; }
+dialog.pm.pm-center .pm-body { flex: 1 1 auto; display: flex; overflow: hidden; }
+/* SETTINGS dims the whole app behind it (the stage windows keep a light scrim so the avatar stays visible). */
+dialog.pm.pm-center::backdrop { background: rgba(10, 10, 10, 0.55); }
 dialog.pm::backdrop { background: rgba(10, 10, 10, 0.18); }
 dialog.pm > h2 { margin: 0; height: 32px; padding: 0 0 0 12px; align-items: center; flex: none; }
 dialog.pm .pm-extra { display: flex; align-items: center; }
@@ -322,7 +335,7 @@ dialog.pm .pm-close {
   margin-left: auto; appearance: none; border: 0; border-left: 1px solid #444; height: 100%; width: 36px; cursor: pointer;
   background: var(--ink); color: var(--white); font-size: 16px; font-weight: 800;
 }
-dialog.pm .pm-close:hover { background: var(--accent); color: var(--ink); }
+dialog.pm .pm-close:hover { background: var(--accent); color: var(--on-accent); }
 .pm-body { overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: thin; }
 .pm-body > .block:last-child { border-bottom: 0; }
 .pm-body > .block:only-child > h2:first-child { display: none; }
@@ -371,3 +384,135 @@ dialog.pm > h2 .badge.ok { border-color: var(--white); }
 .help-block .help-privacy { font-size: 10px; line-height: 1.5; margin-top: 10px; color: var(--mute); }
 .help-block .row.btns { flex-wrap: wrap; gap: 6px; }
 .help-block .row.btns .btn { height: auto; min-height: 30px; padding-top: 5px; padding-bottom: 5px; white-space: normal; line-height: 1.25; flex: 1 1 auto; }
+
+/* SETTINGS (src/app/privacy.ts) and the start-up crash-report question. */
+.settings-block .set-field { margin: 10px 0 12px; }
+.settings-block .set-field > .lbl { display: block; margin-bottom: 6px; }
+.settings-block .seg { flex-wrap: wrap; }
+.settings-block .set-hint, .settings-block .set-check small { display: block; font-weight: 400; font-size: 10px; line-height: 1.45; color: var(--mute); margin-top: 4px; }
+.settings-block .set-check { align-items: flex-start; margin: 12px 0; }
+.settings-block .set-check input { margin-top: 2px; }
+.settings-block .set-check b { display: block; }
+.settings-block .row select { flex: 1 1 auto; }
+
+/* SETTINGS layout: section list on the left, the chosen section on the right. */
+.settings-layout { display: grid; grid-template-columns: 210px 1fr; flex: 1 1 auto; min-height: 0; width: 100%; }
+.settings-side { display: flex; flex-direction: column; border-right: var(--rule); background: var(--white); overflow-y: auto; }
+.settings-side button {
+  display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+  padding: 12px 14px; border: 0; border-bottom: var(--thin); background: none; color: var(--ink); cursor: pointer;
+}
+.settings-side button .idx { color: var(--accent); }
+.settings-side button:hover { background: var(--paper); }
+.settings-side button.on { background: var(--ink); color: var(--white); }
+.settings-side button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.settings-panes { overflow-y: auto; min-height: 0; scrollbar-width: thin; }
+.settings-panes > .block { border-bottom: 0; }
+.settings-panes > .block[hidden] { display: none; }
+@media (max-width: 700px) {
+  .settings-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .settings-side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: var(--rule); }
+  .settings-side button { border-bottom: 0; border-right: var(--thin); white-space: nowrap; }
+}
+
+/* On/off switch: <input type="checkbox" role="switch" class="switch">. */
+input.switch {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 44px; height: 24px; margin: 0;
+  border: var(--rule); background: var(--white); cursor: pointer;
+}
+input.switch::before {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; background: var(--ink); transition: left 0.12s;
+}
+input.switch:checked { background: var(--accent); color: var(--on-accent); }
+input.switch:checked::before { left: 22px; background: var(--on-accent); }
+input.switch:disabled { opacity: 0.4; cursor: default; }
+input.switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* DIAGNOSTIC DATA (src/app/privacy.ts). */
+.privacy-block .diag-master { display: flex; align-items: center; gap: 14px; padding: 12px; margin: 12px 0; border: var(--rule); background: var(--white); }
+.privacy-block .diag-master > div { flex: 1 1 auto; }
+.privacy-block .diag-master b { display: block; font-size: 12px; letter-spacing: 0.06em; }
+.privacy-block .diag-master small { display: block; font-size: 10px; line-height: 1.45; color: var(--mute); margin-top: 3px; }
+.privacy-block .diag-presets .seg button:disabled { cursor: default; }
+.privacy-block .diag-presets.off, .privacy-block .diag-part.off { opacity: 0.45; }
+.privacy-block .diag-part { border: var(--thin); padding: 10px 12px; margin: 10px 0; background: var(--white); }
+.privacy-block .diag-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.privacy-block .diag-head h3 { margin: 0; padding: 0; border: 0; background: none; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; }
+.privacy-block .diag-part p { margin: 6px 0 0; font-size: 10px; line-height: 1.45; color: var(--mute); }
+.privacy-block .diag-items { list-style: none; margin: 10px 0 0; padding: 0; border-top: var(--thin); }
+.privacy-block .diag-items li { border-bottom: 1px solid var(--soft-line); }
+.privacy-block .diag-items li:last-child { border-bottom: 0; }
+.privacy-block .diag-item { display: flex; align-items: center; gap: 12px; padding: 7px 0 7px 12px; cursor: pointer; }
+.privacy-block .diag-item > span { flex: 1 1 auto; min-width: 0; }
+.privacy-block .diag-item b { display: block; font-size: 10px; letter-spacing: 0.06em; }
+.privacy-block .diag-item small { display: block; font-size: 10px; line-height: 1.4; color: var(--mute); margin-top: 1px; }
+input.switch.small { width: 34px; height: 18px; border-width: 2px; }
+input.switch.small::before { top: 2px; left: 2px; width: 10px; height: 10px; }
+input.switch.small:checked::before { left: 18px; }
+
+/* THEMES (SETTINGS → DISPLAY, src/app/appSettings.ts). Dark swaps the page's
+   colours; the chrome (top and bottom bars, window title bars, the camera card
+   header) keeps the light theme's values so it stays black in both. */
+html.theme-dark {
+  --ink: #ededE8; --paper: #121211; --white: #1c1c1a; --mute: #8f8f89;
+  --soft: #2a2a27; --soft-line: #2e2e2b; --soft-border: #4a4a46; --placeholder: #66665f;
+  color-scheme: dark;
+}
+html.theme-dark .bar, html.theme-dark .home-title, html.theme-dark .home-keys, html.theme-dark .cam-head,
+html.theme-dark dialog.pm > h2, html.theme-dark dialog.modal > h2 {
+  --ink: #0a0a0a; --paper: #f2f2ee; --white: #ffffff; --mute: #7c7c78;
+  --soft: #dcdcd6; --soft-line: #e2e2dc; --soft-border: #c4c4be; --placeholder: #b4b4ae;
+  color-scheme: light;
+}
+html.theme-dark .bar select, html.theme-dark .bar input { color-scheme: light; }
+html.theme-dark body.high-contrast { --mute: #c4c4be; }
+.settings-block .accent-pick { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; }
+.settings-block .accent-pick input[type='color'] {
+  width: 56px; height: 34px; padding: 2px; border: var(--rule); background: var(--white); cursor: pointer;
+}
+.settings-block .accent-pick input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.settings-block .accent-pick input[type='color']::-webkit-color-swatch { border: 0; }
+.settings-block .accent-pick input[type='text'] {
+  width: 96px; height: 34px; padding: 0 8px; border: var(--rule); background: var(--white); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.settings-block .accent-pick input[type='text'].bad { border-color: var(--accent); outline: 2px dashed var(--ink); outline-offset: -5px; }
+.settings-block .accent-pick .accent-sample {
+  display: flex; align-items: center; padding: 0 12px; border: var(--rule); background: var(--accent); color: var(--on-accent);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.08em;
+}
+.settings-block .accent-pick .btn { height: 34px; }
+
+/* ACCESSIBILITY (src/app/appSettings.ts). */
+body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+body.high-contrast { --mute: #3d3d3a; }
+body.high-contrast :focus-visible { outline: 3px solid var(--accent) !important; outline-offset: 2px; }
+body.high-contrast :disabled, body.high-contrast .privacy-row:has(input:disabled) { opacity: 0.75 !important; }
+body.no-keys .bar.top kbd { display: none; }
+.bar .settings-btn { display: inline-flex; align-items: center; }
+.bar .settings-btn .gear { width: 20px; height: 20px; flex: none; display: block; }
+.bar .settings-btn .wide-only { margin-left: 6px; }
+.privacy-block .privacy-copy { margin: 4px 0 10px; font-size: 11px; line-height: 1.5; }
+.privacy-block .privacy-row { align-items: flex-start; margin: 10px 0; }
+.privacy-block .privacy-row input { margin-top: 2px; }
+.privacy-block .privacy-row.sub { margin-left: 22px; }
+.privacy-block .privacy-row b { display: block; }
+.privacy-block .privacy-row small { display: block; font-weight: 400; font-size: 10px; line-height: 1.45; color: var(--mute); margin-top: 2px; }
+.privacy-block .privacy-row:has(input:disabled) { opacity: 0.45; cursor: default; }
+.privacy-block .privacy-never { font-size: 10px; border-top: var(--thin); padding-top: 10px; margin-top: 14px; }
+.privacy-block .privacy-ask { margin-top: 10px; }
+dialog.crash-ask {
+  max-width: 520px; width: calc(100vw - 32px); border: var(--rule); background: var(--white); color: var(--ink);
+  padding: 20px 24px; font-family: inherit;
+}
+dialog.crash-ask::backdrop { background: color-mix(in srgb, var(--paper) 85%, transparent); }
+dialog.crash-ask h2 { margin: 0 0 12px; font-size: 20px; font-weight: 800; letter-spacing: 0.08em; }
+dialog.crash-ask h2 .idx { color: var(--accent); margin-right: 10px; }
+dialog.crash-ask p { margin: 0 0 12px; line-height: 1.5; font-size: 13px; }
+dialog.crash-ask p.mute { font-size: 11px; color: var(--mute); }
+dialog.crash-ask .crash-ask-remember { margin: 14px 0 0; }
+dialog.crash-ask .btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+dialog.crash-ask .btns .btn { height: auto; min-height: 34px; white-space: normal; flex: 1 1 auto; }
+dialog.crash-ask .btn.accent { background: var(--accent); color: var(--on-accent); }
+dialog.crash-ask .btn.accent:hover { background: var(--ink); color: var(--white); }

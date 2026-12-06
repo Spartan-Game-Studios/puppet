@@ -101,6 +101,21 @@ On the [VPuppet Discord](https://discord.gg/VYNfZ9quAK). Press `F1` (or **HELP**
 
 The report holds VPuppet's version, your system (OS, Linux distro and session, GPU), the tracking and camera state, the model's technical summary (not its name) and VPuppet's recent log. It has no models, images or camera frames, and your user name is taken out of file paths. Open **WHAT'S IN THE REPORT** to read it before you send it. Nothing is sent until you paste or attach it yourself.
 
-### What are crash reports?
+### What is diagnostic data?
 
-With **SEND CRASH REPORTS AUTOMATICALLY** on (in the HELP window, off by default), VPuppet sends errors to its developers through [Sentry](https://sentry.io): the error, VPuppet's version, your system details and the recent log, with the same privacy rules as a bug report and no IP address. Turn it off at any time.
+When VPuppet hits an error, it can send a report to its developers through [Sentry](https://sentry.io). It's off until you say yes: the first time VPuppet starts, it asks, and you can tick **Remember my choice and don't ask again**. In **SETTINGS → DIAGNOSTIC DATA** (⚙ in the top bar) you can switch it on or off at any time, pick a preset, or choose each part:
+
+- **FULL DATA**: system details, logs and usage sessions.
+- **RESTRICTED**: system details only.
+- **ANONYMIZED**: only the error and VPuppet's version.
+
+Every report holds the error, where in VPuppet it happened, and VPuppet's version. The parts you can add:
+
+- **SYSTEM DETAILS**: operating system and version, CPU, graphics card, language and time zone.
+- **VERSIONS**: VPuppet's version, the build type, and the webview and runtime versions.
+- **LOGS**: VPuppet's last status messages, with your user name taken out of file paths.
+- **USAGE SESSIONS**: one anonymous ping per launch saying whether VPuppet started and closed cleanly.
+
+Each part has a switch for every item in it, so you can, for example, send the operating system but not the graphics card.
+
+Never sent: your models, images, camera or microphone, IP address or location, or anything else that identifies you.

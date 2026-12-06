@@ -58,3 +58,7 @@ opt-level = "s"
 # Keep the symbol table (drop only debug info): Rust panics sent to Sentry
 # (src/crash.rs) then name the functions, with no symbol upload.
 strip = "debuginfo"
+
+[dev-dependencies]
+# Sentry's test transport (src/crash.rs tests: what the native client really sends).
+sentry = { version = "0.49", default-features = false, features = ["backtrace", "contexts", "panic", "test"] }

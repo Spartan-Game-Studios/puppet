@@ -101,6 +101,21 @@ En el [Discord de VPuppet](https://discord.gg/VYNfZ9quAK). Pulsa `F1` (o **AYUDA
 
 El informe contiene la versión de VPuppet, tu sistema (SO, distribución y sesión de Linux, GPU), el estado del seguimiento y de la cámara, el resumen técnico del modelo (no su nombre) y el registro reciente de VPuppet. No incluye modelos, imágenes ni fotogramas de la cámara, y tu nombre de usuario se quita de las rutas de archivo. Abre **QUÉ CONTIENE EL INFORME** para leerlo antes de enviarlo. No se envía nada hasta que tú lo pegues o adjuntes.
 
-### ¿Qué son los informes de fallos?
+### ¿Qué son los datos de diagnóstico?
 
-Con **ENVIAR INFORMES DE FALLOS AUTOMÁTICAMENTE** activado (en la ventana AYUDA, desactivado por defecto), VPuppet envía los errores a sus desarrolladores a través de [Sentry](https://sentry.io): el error, la versión de VPuppet, los datos de tu sistema y el registro reciente, con las mismas reglas de privacidad que un informe de errores y sin tu dirección IP. Puedes desactivarlo en cualquier momento.
+Cuando VPuppet encuentra un error, puede enviar un informe a sus desarrolladores a través de [Sentry](https://sentry.io). Está desactivado hasta que digas que sí: la primera vez que VPuppet arranca, te lo pregunta, y puedes marcar **Recordar mi elección y no volver a preguntar**. En **AJUSTES → DATOS DE DIAGNÓSTICO** (⚙ en la barra superior) puedes activarlo o desactivarlo en cualquier momento, elegir un ajuste predefinido o cada parte:
+
+- **DATOS COMPLETOS**: datos del sistema, registros y sesiones de uso.
+- **RESTRINGIDO**: solo datos del sistema.
+- **ANÓNIMO**: solo el error y la versión de VPuppet.
+
+Cada informe contiene el error, en qué parte de VPuppet ocurrió y la versión de VPuppet. Lo que puedes añadir:
+
+- **DATOS DEL SISTEMA**: sistema operativo y versión, CPU, tarjeta gráfica, idioma y zona horaria.
+- **VERSIONES**: la versión de VPuppet, el tipo de versión y las versiones de WebView y del entorno.
+- **REGISTROS**: los últimos mensajes de VPuppet, sin tu nombre de usuario en las rutas de archivo.
+- **SESIONES DE USO**: un aviso anónimo por cada inicio que indica si VPuppet arrancó y se cerró bien.
+
+Cada parte tiene un interruptor para cada elemento: por ejemplo, puedes enviar el sistema operativo pero no la tarjeta gráfica.
+
+Nunca se envían: tus modelos, imágenes, cámara o micrófono, tu dirección IP o ubicación, ni nada que te identifique.

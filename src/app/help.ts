@@ -162,8 +162,8 @@ export interface HelpDeps {
   /** Open the Discord invite in the browser (the library backend's openLink). */
   openLink(which: 'discord', url: string): Promise<void>;
   setStatus(msg: string, err?: boolean): void;
-  /** SEND CRASH REPORTS (src/app/crash.ts). */
-  crash: { available: boolean; get(): boolean; set(on: boolean): Promise<void> };
+  /** Crash reports (src/app/crash.ts): whether on; their controls are in SETTINGS. */
+  crash: { available: boolean; get(): boolean; openSettings(): void };
 }
 
 /** Collect everything and build the report text. */
@@ -204,8 +204,8 @@ export function mountHelp(root: HTMLElement, deps: HelpDeps): { refresh(): Promi
     <details class="help-preview"><summary>${t('help.preview')}</summary><pre class="help-text" tabindex="0"></pre></details>
     <p class="mute help-privacy">${t('help.privacy')}</p>
     <h2><span class="idx">?3</span><span>${t('help.crashTitle')}</span></h2>
-    <label class="check help-crash"><input type="checkbox" class="help-crash-on" /><span>${t('help.crash')}</span></label>
-    <p class="mute help-privacy help-crash-note"></p>`;
+    <p class="help-copy help-crash-state"></p>
+    <div class="row btns"><button type="button" class="btn help-crash-settings">${t('help.crashSettings')}</button></div>`;
   const q = <E extends HTMLElement>(sel: string) => root.querySelector<E>(sel)!;
   const note = q<HTMLTextAreaElement>('.help-note');
   const pre = q<HTMLPreElement>('.help-text');
@@ -218,14 +218,10 @@ export function mountHelp(root: HTMLElement, deps: HelpDeps): { refresh(): Promi
   };
   const openDiscord = () => deps.openLink('discord', DISCORD_URL).catch((e) => deps.setStatus(String(e), true));
 
-  const crashOn = q<HTMLInputElement>('.help-crash-on');
-  const crashNote = q('.help-crash-note');
   const renderCrash = () => {
-    crashOn.checked = deps.crash.get();
-    crashOn.disabled = !deps.crash.available;
-    crashNote.textContent = deps.crash.available ? t('help.crashCopy') : t('help.crashUnavailable');
+    q('.help-crash-state').textContent = !deps.crash.available ? t('settings.unavailable') : deps.crash.get() ? t('help.crashOn') : t('help.crashOff');
   };
-  crashOn.addEventListener('change', () => void deps.crash.set(crashOn.checked).then(renderCrash));
+  q('.help-crash-settings').addEventListener('click', () => deps.crash.openSettings());
   renderCrash();
 
   q('.help-discord').addEventListener('click', () => void openDiscord());
@@ -269,6 +265,7 @@ export function mountHelp(root: HTMLElement, deps: HelpDeps): { refresh(): Promi
   return {
     refresh: async () => {
       state.textContent = '';
+      renderCrash();
       if (q<HTMLDetailsElement>('.help-preview').open) await text();
     },
   };

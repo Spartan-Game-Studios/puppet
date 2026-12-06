@@ -68,8 +68,10 @@ import { createModal, openModal, type Modal } from './app/modal';
 import { mountCardSection } from './app/ui';
 import { PadNav } from './app/padNav';
 import { mcpLog, mountMcpBridge } from './app/mcpBridge';
-import { mountHelp, systemInfo } from './app/help';
-import { applyCrashReports, crashReportsAvailable, crashSetting } from './app/crash';
+import { gpuName, mountHelp, systemInfo } from './app/help';
+import { applyCrashReports, crashPrefs, crashReportsAvailable, noteStatus, shouldAskAtStart } from './app/crash';
+import { askCrashReports, crashPromptOpen, mountPrivacy } from './app/privacy';
+import { appPrefs, applyAppSettings, mountAppSettings, mountSettingsNav } from './app/appSettings';
 import { mountVmcIn } from './app/vmcInUi';
 import { applyDom, locale, t, LOCALE_NAMES, LOCALES, setLocale, type Locale } from './i18n';
 
@@ -87,7 +89,6 @@ for (const [k, v] of new URLSearchParams(await devQuery())) params.set(k, v);
 // Keep rendering, tracking and sending while minimized / hidden (?bgloop=0 turns it off for A/B tests).
 const bgLoop = params.get('bgloop') === '0' ? null : installBackgroundLoop();
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const ACCENT = '#ff3b00';
 
 const settings: Settings = await loadSettings();
 const urlMode = params.get('mode') as BodyMode | null;
@@ -106,7 +107,7 @@ const modals: Record<string, Modal> = {};
 for (const group of [...document.querySelectorAll<HTMLElement>('#modal-src > [data-modal]')]) {
   const id = group.dataset.modal!;
   const buttons = [...document.querySelectorAll<HTMLElement>(`.bar.top [data-modal="${id}"]`)];
-  modals[id] = createModal({ id: id === 'model-info' ? 'model-info' : `modal-${id}`, idx: group.dataset.idx ?? '', title: group.dataset.title ?? id.toUpperCase(), content: [...group.childNodes], buttons });
+  modals[id] = createModal({ id: id === 'model-info' ? 'model-info' : `modal-${id}`, idx: group.dataset.idx ?? '', title: group.dataset.title ?? id.toUpperCase(), content: [...group.childNodes], buttons, center: 'center' in group.dataset });
   modals[id].el.dataset.modal = id;
   group.remove();
 }
@@ -160,6 +161,7 @@ function setStatus(s: string, err = false): void {
   el.textContent = s.toUpperCase();
   el.classList.toggle('status-err', err);
   mcpLog.push(s, err);
+  noteStatus(s, err);
   if (err) console.warn('[vpuppet]', s);
 }
 tracker.onStatus = (s, err) => setStatus(s, !!err);
@@ -934,10 +936,12 @@ function setCapture(on: boolean): void {
 $('btn-capture').addEventListener('click', () => setCapture(true));
 $('btn-open').addEventListener('click', () => openModelDialog());
 
+let appUi: { render(): void } | null = null;
 function setDebug(on: boolean): void {
   settings.ui.debug = on;
   document.body.classList.toggle('no-debug', !on);
   persist();
+  appUi?.render();
 }
 
 $('btn-env-toggle').addEventListener('click', () => envUi.toggle());
@@ -987,6 +991,8 @@ if (motion) motion.hotkeys.ui = padNav;
 /** Stage shortcut key -> settings modal. */
 const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc', f1: 'help' };
 window.addEventListener('keydown', (e) => {
+  // The start-up crash-report question is up: it has the keyboard.
+  if (crashPromptOpen()) return;
   // A modal is open: Esc (or its own key) closes it; stage shortcuts wait.
   const m = openModal();
   if (m) {
@@ -1110,7 +1116,7 @@ function tick(now: number): void {
       previewCanvas.width = 320;
       previewCanvas.height = Math.round((320 * v.videoHeight) / v.videoWidth);
     }
-    drawPreview(previewCtx, v, lastResult, settings.mirror, ACCENT);
+    drawPreview(previewCtx, v, lastResult, settings.mirror, settings.display.accent);
   }
   sendVmc();
 
@@ -1275,23 +1281,67 @@ const mcp = mountMcpBridge({
   t,
 });
 
+// ---------------------------------------------------------------- SETTINGS: display, accessibility, language
+const appDeps = {
+  ...appPrefs(settings),
+  debug: { get: () => settings.ui.debug, set: (on: boolean) => setDebug(on) },
+  setPixelRatio: (r: number) => {
+    viewer.renderer.setPixelRatio(r);
+    viewer.resize();
+  },
+  setCameraEasing: (on: boolean) => {
+    viewer.controls.enableDamping = on;
+  },
+  persist,
+};
+appUi = mountAppSettings({ display: $('settings-display'), a11y: $('settings-a11y'), language: $('settings-language') }, appDeps);
+applyAppSettings(appDeps);
+const settingsNav = mountSettingsNav(document.querySelector<HTMLElement>('#modal-settings .settings-side')!);
+$('btn-settings').addEventListener('click', () => appUi?.render());
+
+// ---------------------------------------------------------------- SETTINGS: crash reports (Sentry)
+const crash = crashPrefs(settings);
+// Release and environment for crash reports: the app's version, and dev / demo / full;
+// plus the system summary sent with an error when the user allows system details.
+const crashTag = systemInfo().then((i) => ({
+  release: i?.app_version ?? 'dev',
+  env: import.meta.env.DEV ? 'dev' : i?.demo_build ? 'demo' : 'full',
+  // One fact per field; src/app/crash.ts FACT_ITEMS says which DIAGNOSTIC DATA item each belongs to.
+  system: {
+    ...(i ? { os: i.os, os_version: i.os_version, distro: i.distro, arch: i.arch, session: i.session, desktop: i.desktop, appimage: i.appimage, steam: i.steam, steam_runtime: i.steam_runtime } : {}),
+    gpu: gpuName(),
+    webview: navigator.userAgent,
+  },
+}));
+const applyCrash = async () => {
+  const c = await crashTag;
+  await applyCrashReports(crash, c.release, c.env, c.system);
+};
+const privacyDeps = {
+  available: crashReportsAvailable,
+  prefs: crash,
+  changed: async () => {
+    persist();
+    privacy.render();
+    await applyCrash();
+  },
+};
+const privacy = mountPrivacy($('privacy-block'), privacyDeps);
+void applyCrash();
+// First start (and every start until "don't ask again"): ask.
+if (shouldAskAtStart(crash)) void askCrashReports(privacyDeps);
+
 // ---------------------------------------------------------------- HELP (F1): Discord, REPORT A BUG
-const crash = crashSetting(settings);
-// Release and environment for crash reports: the app's version, and dev / demo / full.
-const crashTag = systemInfo().then((i) => ({ release: i?.app_version ?? 'dev', env: import.meta.env.DEV ? 'dev' : i?.demo_build ? 'demo' : 'full' }));
-void crashTag.then((c) => applyCrashReports(crash.get(), c.release, c.env));
 const help = mountHelp($('help-block'), {
   mcp,
   openLink: (which, url) => home.library.backend.openLink(which, url),
   setStatus,
   crash: {
     available: crashReportsAvailable,
-    get: crash.get,
-    set: async (on) => {
-      crash.set(on);
-      persist();
-      const c = await crashTag;
-      await applyCrashReports(on, c.release, c.env);
+    get: () => crash.enabled,
+    openSettings: () => {
+      settingsNav.show('privacy-block');
+      toggleModal('settings');
     },
   },
 });
@@ -1301,6 +1351,7 @@ $('btn-help').addEventListener('click', () => void help.refresh());
 Object.assign(window, {
   __puppet: {
     settings,
+    setStatus,
     viewer,
     tracker,
     gestures,
