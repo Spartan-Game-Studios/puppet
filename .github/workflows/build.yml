@@ -90,6 +90,16 @@ jobs:
       # Optional macOS signing (see docs/virtual-camera.md). Without these
       # secrets the build is unsigned and the camera extension is ad-hoc signed.
       HAS_APPLE_SIGNING: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.PUPPET_APP_PROFILE != '' }}
+      # Crash reports (src/app/crash.ts, src-tauri/src/crash.rs): compiled in only
+      # when the repository has these secrets (Sentry projects vpuppet-native and
+      # vpuppet-frontend); still opt-in for each user.
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN_NATIVE }}
+      VITE_SENTRY_DSN: ${{ secrets.SENTRY_DSN_FRONTEND }}
+      # Readable webview stack traces: with this secret (an org:ci token from
+      # `sentry token create`), the build uploads hidden source maps to Sentry
+      # and deletes them from the app (scripts/sentry-sourcemaps.mjs).
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      HAS_SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
       # The GStreamer plugins are bundled into the AppImage (bundleMediaFramework in
@@ -158,6 +168,20 @@ jobs:
               echo "APPLE_PASSWORD=$APPLE_PASSWORD"
             fi
           } >> "$GITHUB_ENV"
+      - name: Sentry CLI (only with the SENTRY_AUTH_TOKEN secret)
+        if: env.HAS_SENTRY_TOKEN == 'true' && runner.os != 'Windows'
+        shell: bash
+        run: |
+          curl -fsSL https://cli.sentry.dev/install | SENTRY_INSTALL_DIR="$HOME/.sentry-bin" bash -s -- --version 4.5.0 --no-modify-path --no-completions --no-agent-skills
+          echo "$HOME/.sentry-bin" >> "$GITHUB_PATH"
+      - name: Sentry CLI, Windows (only with the SENTRY_AUTH_TOKEN secret)
+        if: env.HAS_SENTRY_TOKEN == 'true' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:SENTRY_INSTALL_DIR = "$HOME\.sentry-bin"
+          $env:SENTRY_VERSION = '4.5.0'
+          irm https://cli.sentry.dev/install.ps1 | iex
+          "$HOME\.sentry-bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
       - name: Build (no release)
         uses: tauri-apps/tauri-action@v0
         with:

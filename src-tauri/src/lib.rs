@@ -7,10 +7,12 @@
 //! outputs after 100 hours (demo.rs).
 
 mod clips;
+mod crash;
 mod demo;
 mod library;
 mod mcp;
 mod migrate;
+mod report;
 mod vcam;
 mod vmc;
 mod vmc_in;
@@ -268,6 +270,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(VmcState::default())
         .manage(VmcInState::default())
+        .manage(crash::CrashState::default())
         // getUserMedia: grant the camera to our own webview without a second
         // in-webview prompt. The OS still asks (macOS TCC via
         // NSCameraUsageDescription in Info.plist; Windows privacy settings).
@@ -361,6 +364,10 @@ pub fn run() {
             library::library_index_save,
             library::library_reveal,
             library::library_open_link,
+            report::system_info,
+            report::report_save,
+            crash::crash_reports_configure,
+            crash::crash_reports_available,
             clips::clips_location,
             clips::clips_import_path,
             clips::clips_write,

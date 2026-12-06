@@ -8,7 +8,7 @@
   "scripts": {
     "models": "node scripts/fetch-models.mjs",
     "dev": "node scripts/fetch-models.mjs && vite",
-    "build": "node scripts/fetch-models.mjs && tsc --noEmit && vite build",
+    "build": "node scripts/fetch-models.mjs && tsc --noEmit && vite build && node scripts/sentry-sourcemaps.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -21,6 +21,7 @@
     "@fontsource/jetbrains-mono": "^5.3.0",
     "@mediapipe/tasks-vision": "1.1.0",
     "@pixiv/three-vrm": "3.5.5",
+    "@sentry/browser": "11.16.0",
     "@tauri-apps/api": "^2.12.4",
     "@tauri-apps/plugin-dialog": "^2.8.3",
     "@tauri-apps/plugin-global-shortcut": "^2.4.1",

@@ -68,6 +68,8 @@ import { createModal, openModal, type Modal } from './app/modal';
 import { mountCardSection } from './app/ui';
 import { PadNav } from './app/padNav';
 import { mcpLog, mountMcpBridge } from './app/mcpBridge';
+import { mountHelp, systemInfo } from './app/help';
+import { applyCrashReports, crashReportsAvailable, crashSetting } from './app/crash';
 import { mountVmcIn } from './app/vmcInUi';
 import { applyDom, locale, t, LOCALE_NAMES, LOCALES, setLocale, type Locale } from './i18n';
 
@@ -103,14 +105,14 @@ const persist = () => saveSettings(settings);
 const modals: Record<string, Modal> = {};
 for (const group of [...document.querySelectorAll<HTMLElement>('#modal-src > [data-modal]')]) {
   const id = group.dataset.modal!;
-  const buttons = [...document.querySelectorAll<HTMLElement>(`#settings-nav [data-modal="${id}"]`)];
+  const buttons = [...document.querySelectorAll<HTMLElement>(`.bar.top [data-modal="${id}"]`)];
   modals[id] = createModal({ id: id === 'model-info' ? 'model-info' : `modal-${id}`, idx: group.dataset.idx ?? '', title: group.dataset.title ?? id.toUpperCase(), content: [...group.childNodes], buttons });
   modals[id].el.dataset.modal = id;
   group.remove();
 }
 /** Toggle a settings modal from its shortcut key (focus returns to its top-bar button). */
 function toggleModal(id: string): void {
-  modals[id]?.toggle(document.querySelector<HTMLElement>(`#settings-nav [data-modal="${id}"]`));
+  modals[id]?.toggle(document.querySelector<HTMLElement>(`.bar.top [data-modal="${id}"]`));
 }
 const camSections = Object.fromEntries(
   [...document.querySelectorAll<HTMLElement>('#cam-sections > .csec-mount')].map((m) => {
@@ -983,7 +985,7 @@ if (motion) motion.hotkeys.ui = padNav;
 
 // ---------------------------------------------------------------- keyboard
 /** Stage shortcut key -> settings modal. */
-const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc' };
+const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc', f1: 'help' };
 window.addEventListener('keydown', (e) => {
   // A modal is open: Esc (or its own key) closes it; stage shortcuts wait.
   const m = openModal();
@@ -1023,7 +1025,10 @@ window.addEventListener('keydown', (e) => {
     applyVmc();
   } else if (k === 'w') setVcam(!settings.vcam.enabled);
   else if (k === 'd') setDebug(!settings.ui.debug);
-  else if (MODAL_KEYS[k]) toggleModal(MODAL_KEYS[k]);
+  else if (MODAL_KEYS[k]) {
+    if (k === 'f1') e.preventDefault(); // the webview's own help
+    toggleModal(MODAL_KEYS[k]);
+  }
   else if (k === 'r') avatar?.physics.reset();
   else if (k === 'e') envUi.toggle();
   else if (k === '1') setMode('face');
@@ -1269,6 +1274,28 @@ const mcp = mountMcpBridge({
   mount: document.getElementById('mcp-controls'),
   t,
 });
+
+// ---------------------------------------------------------------- HELP (F1): Discord, REPORT A BUG
+const crash = crashSetting(settings);
+// Release and environment for crash reports: the app's version, and dev / demo / full.
+const crashTag = systemInfo().then((i) => ({ release: i?.app_version ?? 'dev', env: import.meta.env.DEV ? 'dev' : i?.demo_build ? 'demo' : 'full' }));
+void crashTag.then((c) => applyCrashReports(crash.get(), c.release, c.env));
+const help = mountHelp($('help-block'), {
+  mcp,
+  openLink: (which, url) => home.library.backend.openLink(which, url),
+  setStatus,
+  crash: {
+    available: crashReportsAvailable,
+    get: crash.get,
+    set: async (on) => {
+      crash.set(on);
+      persist();
+      const c = await crashTag;
+      await applyCrashReports(on, c.release, c.env);
+    },
+  },
+});
+$('btn-help').addEventListener('click', () => void help.refresh());
 
 // Test hooks (used by the Playwright harness in scripts/).
 Object.assign(window, {
