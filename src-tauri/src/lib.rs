@@ -385,6 +385,7 @@ pub fn run() {
             rigs::rigs_index_load,
             rigs::rigs_index_save,
             rigs::mocap_save_glb,
+            rigs::mocap_write_export,
             mcp::mcp_configure,
             mcp::mcp_status,
             mcp::mcp_reply,

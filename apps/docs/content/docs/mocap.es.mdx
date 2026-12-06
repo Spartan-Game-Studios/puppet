@@ -35,6 +35,10 @@ La ventana **TOMAS** muestra tus tomas con su duración, modelo y lo que captura
 
 **VISTA PREVIA: RIG** reproduce el horneado en tu personaje. **DESPLAZAMIENTO DE CADERA**: en el sitio, completo o ninguno. **EXPORTAR GLB** guarda el personaje con la animación (o solo su esqueleto) donde elijas.
 
+### Cara
+
+Con **CARA** marcado, la cara también va en el GLB: las 52 formas faciales de ARKit como animación de morph targets, en personajes cuyas mallas tienen formas con nombres de ARKit (`jawOpen`, `eyeBlink_L` y las variantes habituales). La casilla muestra cuántas de las 52 tiene tu personaje. Sale de la webcam con tu calibración y ganancias, o de la app del iPhone cuando la región de la cara viene de VMC. Necesita las mallas, así que con **SOLO ESQUELETO** está desactivada.
+
 ### Huesos: asignación y correcciones
 
 La lista **HUESOS** muestra qué hueso de tu rig mueve cada parte del cuerpo. Cámbialo si la asignación automática eligió el hueso equivocado (un hueso de giro, un segmento de columna de más) o déjalo *sin asignar*.
@@ -44,3 +48,7 @@ Cada hueso tiene además una **corrección de giro** en grados (X, Y, Z). Úsala
 <Callout title="Dedos">
 Los dedos siguen la asignación automática; la lista cubre el cuerpo, los brazos y las piernas.
 </Callout>
+
+## Para agentes de IA
+
+Con el servidor MCP activado, un agente puede hacer lo mismo: `take_list`, luego `studio_bake` con una toma y después `studio_export` con un rig de `rig_list`. Lo que exporta un agente va a la carpeta `exports` dentro de la carpeta de datos de VPuppet, sin diálogo de guardar.

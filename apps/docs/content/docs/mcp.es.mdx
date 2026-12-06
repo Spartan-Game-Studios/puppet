@@ -111,6 +111,11 @@ Cualquier cliente MCP compatible con Streamable HTTP puede conectarse:
 | `expression_sweep` | Activa cada expresión por turnos con la pose congelada e informa de las formas que no hacen nada y de las formas izquierda / derecha intercambiadas, con una hoja de contactos. |
 | `clip_list` | Lista los clips de animación integrados e importados. |
 | `clip_play` | Reproduce o detiene un clip en el avatar. |
+| `take_record` | Empieza o detiene la grabación de una toma de mocap; cada fuente (webcam, VMC, atajos) se guarda por separado. |
+| `take_list` | Lista las tomas grabadas con su duración, modelo y líneas por fuente. |
+| `rig_list` | Lista los rigs importados al estudio de mocap: familia detectada, cuánto del esqueleto se reconoció, huesos reasignados o corregidos. |
+| `studio_bake` | Abre una toma en el estudio de mocap y la hornea en una animación. |
+| `studio_export` | Exporta el horneado a un rig importado como GLB en la carpeta `exports`, con o sin la malla y la cara ARKit. Se rechaza cuando la demo ha terminado. |
 | `tracking_stats` | Estado del seguimiento: modo, estado, frecuencias de imagen, latencia y tiempo de inferencia por cada canal, búsqueda de manos por lado y gestos actuales. |
 | `logs_recent` | Líneas de estado, avisos y errores recientes. |
 | `settings_get` | Lee los ajustes que un agente puede cambiar. |

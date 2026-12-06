@@ -11,7 +11,7 @@
 import { PoseFilter } from '../core/poseFilter';
 import type { Avatar } from '../scene/avatar';
 import { faceCovered } from './faceOcclusion';
-import type { FaceProcessor } from './faceProcessor';
+import type { FaceProcessor, FaceState } from './faceProcessor';
 import type { BodyMode, FaceResult, TrackerResult } from './protocol';
 
 /** A live result, or a recorded one (no image, no overlay landmarks). */
@@ -21,6 +21,8 @@ export class TrackingApplier {
   /** The last body result (its hands decide whether the face is covered). */
   lastBody: ResultLike | null = null;
   faceHeld = false;
+  /** The last face given to the avatar (the mocap bake records its values). */
+  lastFace: FaceState | null = null;
   private faceHeldSince: number | null = null;
 
   constructor(
@@ -35,7 +37,10 @@ export class TrackingApplier {
       const covered = mode === 'hands' && !!r.face && faceCovered((lb?.hands ?? []).map((h) => h.landmarks), lb?.pose?.image, r.width / r.height);
       this.faceHeldSince = covered ? (this.faceHeldSince ?? t) : null;
       this.faceHeld = covered && t - this.faceHeldSince! < 3;
-      if (r.face && !this.faceHeld) avatar?.setFace(this.face.process(r.face as FaceResult, t));
+      if (r.face && !this.faceHeld) {
+        this.lastFace = this.face.process(r.face as FaceResult, t);
+        avatar?.setFace(this.lastFace);
+      }
     } else {
       this.lastBody = r;
       if (avatar && mode !== 'face' && r.pose) {

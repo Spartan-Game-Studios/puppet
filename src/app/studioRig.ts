@@ -32,6 +32,8 @@ export interface RigPanelDeps {
   setState(key: Key, vars?: Record<string, string | number>, err?: boolean): void;
   /** Show or hide the VRM preview model (hidden while the rig is shown). */
   showModel(on: boolean): void;
+  /** The Steam demo has ended: exports are refused. */
+  demoLocked(): boolean;
 }
 
 export interface RigPanel {
@@ -43,7 +45,15 @@ export interface RigPanel {
   pose(time: number): void;
   select(id: string): Promise<void>;
   importBytes(name: string, bytes: ArrayBuffer, path?: string | null): Promise<RigEntry>;
+  /** Save through the Save dialog (desktop) or a download (browser). */
   exportGlb(): Promise<string | null>;
+  /** The export as bytes with the panel's current choices, or null without a bake and a rig. */
+  exportBytes(): Promise<{ name: string; glb: ArrayBuffer; face: boolean } | null>;
+  /** Set export choices (MCP); unspecified ones stay as they are. */
+  configure(o: { rootMotion?: RigRootMotion; skeletonOnly?: boolean; face?: boolean }): void;
+  /** The imported rigs. */
+  readonly entries: readonly RigEntry[];
+  refresh(): Promise<void>;
   hide(): void;
 }
 
@@ -64,6 +74,7 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
       <label class="row"><span class="lbl">${t('studio.rootMotion')}</span>
         <select class="sr-root"><option value="inplace">${t('studio.root.inplace')}</option><option value="full">${t('studio.root.full')}</option><option value="off">${t('studio.root.off')}</option></select></label>
       <label class="check"><input type="checkbox" class="sr-skel" /><span>${t('studio.skeletonOnly')}</span></label>
+      <label class="check"><input type="checkbox" class="sr-face" checked /><span class="sr-face-lbl">${t('studio.face')}</span></label>
       <div class="row btns"><button type="button" class="btn accent sr-export" disabled>${t('studio.exportGlb')}</button></div>
     </section>
     <section class="block sr-bones-block">
@@ -77,6 +88,8 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
     detected: q<HTMLElement>('.sr-detected'),
     root: q<HTMLSelectElement>('.sr-root'),
     skel: q<HTMLInputElement>('.sr-skel'),
+    face: q<HTMLInputElement>('.sr-face'),
+    faceLbl: q<HTMLElement>('.sr-face-lbl'),
     exp: q<HTMLButtonElement>('.sr-export'),
     bones: q<HTMLElement>('.sr-bones'),
     bonesBlock: q<HTMLElement>('.sr-bones-block'),
@@ -180,6 +193,7 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
       bytes = null;
       clip = null;
       ui.detected.textContent = '-';
+      syncFace();
       placeRig();
       setView('model');
       renderBones();
@@ -191,6 +205,7 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
     loaded = await loadRig(e, bytes);
     ui.detected.textContent = t('studio.detectedVal', { family: e.family.toUpperCase(), pct: Math.round(e.score * 100) });
     ui.detected.classList.toggle('status-err', e.score < 0.75);
+    syncFace();
     placeRig();
     recompute();
     renderBones();
@@ -224,11 +239,26 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
     return known ?? entry;
   }
 
-  async function exportGlb(): Promise<string | null> {
+  /** The face option: only with the mesh, on a rig with ARKit-named shapes. */
+  function syncFace(): void {
+    const found = loaded?.face.found ?? 0;
+    ui.face.disabled = !found || ui.skel.checked;
+    ui.faceLbl.textContent = found ? t('studio.faceFound', { n: found }) : t('studio.faceNone');
+  }
+
+  async function exportBytes(): Promise<{ name: string; glb: ArrayBuffer; face: boolean } | null> {
     if (!loaded || !clip || !baked) return null;
+    if (deps.demoLocked()) throw new Error(t('studio.demoLocked'));
     const name = `${baked.clip.name} - ${loaded.entry.name}`.replace(/[\\/:*?"<>|]/g, '_');
-    const glb = await exportRigGlb(loaded, clip, { name: baked.clip.name, skeletonOnly: ui.skel.checked });
-    const where = await saveGlb(`${name}.glb`, glb);
+    const face = ui.face.checked && !ui.face.disabled ? baked.arkit : undefined;
+    const glb = await exportRigGlb(loaded, clip, { name: baked.clip.name, skeletonOnly: ui.skel.checked, face });
+    return { name: `${name}.glb`, glb, face: !!face };
+  }
+
+  async function exportGlb(): Promise<string | null> {
+    const out = await exportBytes();
+    if (!out) return null;
+    const where = await saveGlb(out.name, out.glb);
     if (where) deps.setState('studio.exported', { path: where });
     return where;
   }
@@ -239,6 +269,7 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
     const f = await deps.pickFile();
     if (f) await importBytes(f.name, f.bytes, f.path).catch((e) => deps.setState('studio.error', { error: (e as Error).message }, true));
   });
+  ui.skel.addEventListener('change', syncFace);
   ui.exp.addEventListener('click', () => void exportGlb().catch((e) => deps.setState('studio.error', { error: String(e) }, true)));
   ui.root.addEventListener('change', recompute);
   el.querySelector('.sr-view')!.addEventListener('click', (e) => {
@@ -323,6 +354,18 @@ export function mountRigPanel(deps: RigPanelDeps): RigPanel {
     select,
     importBytes,
     exportGlb,
+    exportBytes,
+    configure(o) {
+      if (o.rootMotion) ui.root.value = o.rootMotion;
+      if (o.skeletonOnly !== undefined) ui.skel.checked = o.skeletonOnly;
+      if (o.face !== undefined) ui.face.checked = o.face;
+      syncFace();
+      recompute();
+    },
+    get entries() {
+      return entries;
+    },
+    refresh: refreshList,
     hide() {
       holder.visible = false;
     },

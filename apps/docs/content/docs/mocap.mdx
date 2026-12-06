@@ -35,6 +35,10 @@ The **TAKES** window lists your takes with their length, model and what they cap
 
 **PREVIEW: RIG** plays the bake on your character. **HIPS TRAVEL** keeps the motion in place, keeps all of it, or drops it. **EXPORT GLB** saves the character with the animation (or only its skeleton) where you choose.
 
+### Face
+
+When **FACE** is ticked, the face goes into the GLB too: the 52 ARKit face shapes as morph-target animation, on characters whose meshes have ARKit-named shapes (`jawOpen`, `eyeBlink_L` and the usual spellings). The checkbox shows how many of the 52 your character has. It comes from the webcam after your calibration and gains, or from the iPhone app when the face region is set to VMC. It needs the meshes, so it is off with **SKELETON ONLY**.
+
 ### Bones: map and offsets
 
 The **BONES** list shows, for each body part, which of your rig's bones it drives. Change it if the automatic map picked the wrong bone (a twist bone, an extra spine bone), or set it to *unmapped*.
@@ -44,3 +48,7 @@ Each bone also has a **rotation offset** in degrees (X, Y, Z). Use it when a bon
 <Callout title="Fingers">
 Fingers follow the automatic map; the list covers the body, arms and legs.
 </Callout>
+
+## For AI agents
+
+With the MCP server on, an agent can do the same: `take_list`, then `studio_bake` with a take, then `studio_export` with a rig from `rig_list`. Agent exports go to the `exports` folder in VPuppet's data folder, without a Save dialog.

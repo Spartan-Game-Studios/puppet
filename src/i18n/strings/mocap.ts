@@ -74,6 +74,10 @@ export const en = {
   'studio.weakMatch': 'RIG {name}: FEW BONES RECOGNISED, CHECK THE MAP BELOW',
   'studio.badRigFile': 'Pick a .glb or .fbx file',
   'studio.exported': 'EXPORTED: {path}',
+  'studio.face': 'FACE',
+  'studio.faceFound': 'FACE ({n}/52 ARKIT SHAPES)',
+  'studio.faceNone': 'FACE (NO ARKIT SHAPES ON THIS RIG)',
+  'studio.demoLocked': 'The VPuppet demo has ended, so exporting is off. Buy VPuppet to export.',
 } as const;
 
 export const ru: Tr<typeof en> = {
@@ -149,6 +153,10 @@ export const ru: Tr<typeof en> = {
   'studio.weakMatch': 'РИГ {name}: РАСПОЗНАНО МАЛО КОСТЕЙ, ПРОВЕРЬТЕ НАЗНАЧЕНИЯ НИЖЕ',
   'studio.badRigFile': 'Выберите файл .glb или .fbx',
   'studio.exported': 'ЭКСПОРТИРОВАНО: {path}',
+  'studio.face': 'ЛИЦО',
+  'studio.faceFound': 'ЛИЦО ({n}/52 ФОРМ ARKIT)',
+  'studio.faceNone': 'ЛИЦО (НА ЭТОМ РИГЕ НЕТ ФОРМ ARKIT)',
+  'studio.demoLocked': 'Демоверсия VPuppet закончилась, поэтому экспорт отключён. Купите VPuppet, чтобы экспортировать.',
 };
 
 export const zhCN: Tr<typeof en> = {
@@ -224,6 +232,10 @@ export const zhCN: Tr<typeof en> = {
   'studio.weakMatch': '骨架 {name}：识别出的骨骼较少，请检查下方的映射',
   'studio.badRigFile': '请选择 .glb 或 .fbx 文件',
   'studio.exported': '已导出：{path}',
+  'studio.face': '面部',
+  'studio.faceFound': '面部（{n}/52 个 ARKIT 形态键）',
+  'studio.faceNone': '面部（此骨架没有 ARKIT 形态键）',
+  'studio.demoLocked': 'VPuppet 试玩版已结束，导出已关闭。购买 VPuppet 即可导出。',
 };
 
 export const es: Tr<typeof en> = {
@@ -299,4 +311,8 @@ export const es: Tr<typeof en> = {
   'studio.weakMatch': 'RIG {name}: SE RECONOCIERON POCOS HUESOS, REVISA LA ASIGNACIÓN ABAJO',
   'studio.badRigFile': 'Elige un archivo .glb o .fbx',
   'studio.exported': 'EXPORTADO: {path}',
+  'studio.face': 'CARA',
+  'studio.faceFound': 'CARA ({n}/52 FORMAS ARKIT)',
+  'studio.faceNone': 'CARA (ESTE RIG NO TIENE FORMAS ARKIT)',
+  'studio.demoLocked': 'La demo de VPuppet ha terminado, así que la exportación está desactivada. Compra VPuppet para exportar.',
 };

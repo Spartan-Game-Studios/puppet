@@ -111,6 +111,11 @@ Any MCP client that supports Streamable HTTP can connect:
 | `expression_sweep` | Drives each expression in turn with the pose frozen and reports shapes that do nothing and swapped left / right shapes, with a contact sheet. |
 | `clip_list` | Lists built-in and imported animation clips. |
 | `clip_play` | Plays or stops a clip on the avatar. |
+| `take_record` | Starts or stops recording a mocap take; every source (webcam, VMC, hotkeys) is kept separately. |
+| `take_list` | Lists the recorded takes with their length, model and lines per source. |
+| `rig_list` | Lists the rigs imported into the mocap studio: detected family, how much of the skeleton was recognised, bones re-mapped or offset. |
+| `studio_bake` | Opens a take in the mocap studio and bakes it into an animation. |
+| `studio_export` | Exports the bake onto an imported rig as a GLB in the `exports` folder, with or without the mesh and the ARKit face. Refused once the demo has ended. |
 | `tracking_stats` | Tracking health: mode, state, frame rates, latency and inference time per pipeline, hand search per side, current gestures. |
 | `logs_recent` | Recent status lines, warnings and errors. |
 | `settings_get` | Reads the settings an agent may change. |

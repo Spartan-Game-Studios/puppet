@@ -40,6 +40,8 @@ export interface StudioDeps {
   /** Imported rigs (src/mocap/rigs.ts) and how to ask for one. */
   rigs: RigBackend;
   pickRigFile(): Promise<{ name: string; bytes: ArrayBuffer; path: string | null } | null>;
+  /** The Steam demo has ended: exports are refused. */
+  demoLocked(): boolean;
 }
 
 export interface Studio {
@@ -138,6 +140,7 @@ export function mountStudio(deps: StudioDeps): Studio {
     showModel: (on) => {
       if (avatar) avatar.vrm.scene.visible = on;
     },
+    demoLocked: deps.demoLocked,
   });
   q<HTMLElement>('.studio-side').appendChild(rig.el);
 

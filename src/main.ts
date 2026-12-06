@@ -995,6 +995,7 @@ studio = mountStudio({
   setStatus,
   onClose: () => requestAnimationFrame(() => viewer.resize()),
   rigs: defaultRigs(),
+  demoLocked: () => demoLocked,
   pickRigFile: async () => {
     if (isTauri) {
       const p = await pickPath(t('studio.importRig'), ['glb', 'fbx']);
@@ -1295,6 +1296,7 @@ const mcp = mountMcpBridge({
   motion: () => motion,
   loadModel,
   demoLocked: () => demoLocked,
+  studio: () => studio,
   tracker,
   handStats,
   gestures: () => gestures.current,
