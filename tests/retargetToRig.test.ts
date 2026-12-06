@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mixamoRig, randomQuat, rng, unrealRig } from './helpers/syntheticRigs';
-import { AnimationClip, AnimationMixer, Object3D, Quaternion, QuaternionKeyframeTrack, Vector3, VectorKeyframeTrack } from 'three';
+import { AnimationClip, AnimationMixer, BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, Object3D, Quaternion, QuaternionKeyframeTrack, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3, VectorKeyframeTrack, type Bone } from 'three';
 import { DIR_CHILD, detectRig } from '../src/anim/rigMap';
 import { extractSourceClip } from '../src/anim/retarget';
 import { prepareRig, retargetToRig, toAnimationClip, type RigTarget } from '../src/anim/retargetToRig';
@@ -264,4 +264,44 @@ describe('retargetToRig', () => {
     expect(inplace[last + 2] - inplace[2]).toBeCloseTo(0, 4);
     expect(retargetToRig(src, rig, { rootMotion: 'off' }).hips).toBeNull();
   });
+});
+
+describe('rest pose of skinned rigs', () => {
+  /**
+   * The rest pose comes from the skin's bind matrices. A bone whose parent is
+   * not a joint of that skin (here the head when only the head is skinned, or
+   * `root` under the rotated `Armature` node) must still land where it was
+   * bound, not with its world matrix taken as its local one.
+   */
+  function skinned(joints: (bones: Map<string, Bone>) => Bone[], perturb: boolean) {
+    const { scene, bones } = unrealRig();
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new Float32BufferAttribute([0, 1.5, 0, 0.1, 1.5, 0, 0, 1.6, 0], 3));
+    geo.setAttribute('skinIndex', new Uint16BufferAttribute(new Array(12).fill(0), 4));
+    geo.setAttribute('skinWeight', new Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+    const mesh = new SkinnedMesh(geo, new MeshBasicMaterial());
+    mesh.bind(new Skeleton(joints(bones)));
+    scene.add(mesh);
+    // Move the joints off their rest pose, as a file saved mid-animation would be.
+    const r = rng(3);
+    if (perturb) for (const b of bones.values()) b.quaternion.multiply(randomQuat(r, 0.6));
+    scene.updateMatrixWorld(true);
+    return scene;
+  }
+
+  const ref = prepareRig(unrealRig().scene);
+  for (const [label, joints, perturb] of [
+    // Saved at rest: the head's bind must not move it (and see mocapFace.test.ts,
+    // where the same rig comes back from a GLB with its neck no longer a Bone).
+    ['only the head skinned', (b: Map<string, Bone>) => [b.get('head')!], false],
+    ['every bone skinned, under a rotated Armature node', (b: Map<string, Bone>) => [...b.values()], true],
+  ] as const) {
+    it(`finds the bind pose with ${label}`, () => {
+      const tgt = prepareRig(skinned(joints, perturb));
+      for (const bone of ['hips', 'spine', 'neck', 'leftUpperLeg', 'leftLowerArm']) {
+        expect(tgt.restDirs.get(bone)!.angleTo(ref.restDirs.get(bone)!)).toBeLessThan(1e-3);
+      }
+      expect(tgt.basis.angleTo(ref.basis)).toBeLessThan(1e-3);
+    });
+  }
 });

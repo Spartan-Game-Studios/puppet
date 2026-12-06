@@ -179,13 +179,17 @@ pub fn export_name(name: &str) -> String {
     format!("{}.glb", if stem.trim().is_empty() { "animation" } else { stem.trim() })
 }
 
-/// Write `body` as `<dir>/<name>.glb` (replacing an earlier export of that name); returns the path.
+/// Write `body` as `<dir>/<name>.glb`, or `<name> (2).glb` and so on when that
+/// is taken: an agent exporting variants of one take keeps every one. Returns the path.
 pub fn write_export(dir: &Path, name: &str, body: &[u8]) -> Result<PathBuf, String> {
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let path = dir.join(export_name(name));
-    if std::fs::symlink_metadata(&path).map(|m| m.file_type().is_symlink()).unwrap_or(false) {
-        return Err("export target is a symlink".into());
-    }
+    let file = export_name(name);
+    let stem = file.strip_suffix(".glb").unwrap_or(&file);
+    let path = (1..=999)
+        .map(|n| dir.join(if n == 1 { file.clone() } else { format!("{stem} ({n}).glb") }))
+        // symlink_metadata: a dangling symlink counts as taken too.
+        .find(|p| std::fs::symlink_metadata(p).is_err())
+        .ok_or("too many exports with this name")?;
     write_atomic(&path, body)?;
     Ok(path)
 }
@@ -264,6 +268,10 @@ mod tests {
         let d = scratch("export");
         let p = write_export(&d.join("exports"), "../Walk", b"glTF").unwrap();
         assert_eq!(p, d.join("exports").join("Walk.glb"));
+        assert_eq!(std::fs::read(&p).unwrap(), b"glTF");
+        // A second export of the same name keeps the first.
+        let p2 = write_export(&d.join("exports"), "Walk", b"glTF2").unwrap();
+        assert_eq!(p2, d.join("exports").join("Walk (2).glb"));
         assert_eq!(std::fs::read(&p).unwrap(), b"glTF");
         std::fs::remove_dir_all(&d).unwrap();
     }

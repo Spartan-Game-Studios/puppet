@@ -8,7 +8,7 @@
  * Desktop: src-tauri/src/rigs.rs (`<appData>/rigs/<sha256>/rig.<ext>` plus an
  * index). Browser and tests: in memory.
  */
-import { BufferGeometry, Euler, Float32BufferAttribute, MeshBasicMaterial, NumberKeyframeTrack, Quaternion, Uint16BufferAttribute, type Mesh, type Object3D, type SkinnedMesh } from 'three';
+import { BufferGeometry, Euler, Float32BufferAttribute, MeshBasicMaterial, NumberKeyframeTrack, Quaternion, Skeleton, SkinnedMesh, Uint16BufferAttribute, type Mesh, type Object3D } from 'three';
 import { ARKIT_NAMES, arkitIndex } from '../core/blendshapes';
 
 export { arkitIndex };
@@ -244,8 +244,7 @@ export async function exportRigGlb(rig: LoadedRig, clip: RigClip, opts: { name?:
     anim.tracks.push(...faceTracks(rig.face, opts.face, clip.fps));
     anim.resetDuration();
   }
-  let root = rig.root;
-  if (opts.skeletonOnly) root = skeletonOnly(rig.root);
+  const root = opts.skeletonOnly ? skeletonOnly(rig.root) : rig.root;
   // Export from the rest pose: put every node back to its rest local first.
   const saved = new Map<Object3D, Quaternion>();
   root.traverse((o) => {
@@ -256,36 +255,68 @@ export async function exportRigGlb(rig: LoadedRig, clip: RigClip, opts: { name?:
       o.quaternion.copy(rest);
     }
   });
+  const helper = armatureHelper(root, rig, opts.skeletonOnly ?? false);
   try {
     return (await new GLTFExporter().parseAsync(root, { binary: true, animations: [anim] })) as ArrayBuffer;
   } finally {
+    helper?.removeFromParent();
     for (const [o, q] of saved) o.quaternion.copy(q);
   }
 }
 
 /**
- * The rig without its meshes, but still skinned: glTF has no armature without
- * a skin, so Blender, Unity and Unreal would import the bones as plain empties.
- * One skinned mesh stays, with a single invisible triangle bound to the hips.
+ * The rig's skeleton: every bone, every mapped node and the nodes between
+ * them and the root, in scene order.
  */
+function skeletonNodes(root: Object3D, rig: LoadedRig, cloned: boolean): Object3D[] {
+  const want = new Set<Object3D>();
+  for (const n of rig.target.nodes.values()) {
+    const o = cloned ? root.getObjectByName(n.name) : n;
+    for (let a: Object3D | null | undefined = o; a && a !== root; a = a.parent) want.add(a);
+  }
+  const out: Object3D[] = [];
+  root.traverse((o) => {
+    if (o !== root && (want.has(o) || (o as { isBone?: boolean }).isBone)) out.push(o);
+  });
+  return out;
+}
+
+/**
+ * glTF only has an armature where a skin lists the joints: a bone no skin uses
+ * comes into Blender, Unity or Unreal as a plain empty. When the rig's own
+ * skins leave any bone out (a head mesh skinned to the head alone, a rig with
+ * no skinned mesh, skeleton only), add one hidden triangle skinned to the
+ * whole skeleton, in the rest pose. Returns it so the caller can take it off.
+ */
+function armatureHelper(root: Object3D, rig: LoadedRig, cloned: boolean): SkinnedMesh | null {
+  const joints = skeletonNodes(root, rig, cloned);
+  const used = new Set<Object3D>();
+  root.traverse((o) => {
+    if ((o as SkinnedMesh).isSkinnedMesh) for (const b of (o as SkinnedMesh).skeleton.bones) used.add(b);
+  });
+  if (!joints.length || joints.every((j) => used.has(j))) return null;
+  root.updateMatrixWorld(true);
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0], 3));
+  g.setAttribute('skinIndex', new Uint16BufferAttribute(new Array(12).fill(0), 4));
+  g.setAttribute('skinWeight', new Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+  const mesh = new SkinnedMesh(g, new MeshBasicMaterial({ visible: false }));
+  mesh.name = 'Armature';
+  root.add(mesh);
+  mesh.updateMatrixWorld(true);
+  // Skeleton() reads each joint's inverse from its current (rest) world matrix.
+  mesh.bind(new Skeleton(joints as never[]), mesh.matrixWorld);
+  return mesh;
+}
+
+/** The rig without its meshes (the armature comes back through `armatureHelper`). */
 function skeletonOnly(src: Object3D): Object3D {
   const root = SkeletonUtils.clone(src);
   const meshes: Object3D[] = [];
   root.traverse((o) => {
     if ((o as { isMesh?: boolean }).isMesh) meshes.push(o);
   });
-  const keep = meshes.find((m) => (m as SkinnedMesh).isSkinnedMesh) as SkinnedMesh | undefined;
-  for (const m of meshes) if (m !== keep) m.removeFromParent();
-  if (keep) {
-    const g = new BufferGeometry();
-    g.setAttribute('position', new Float32BufferAttribute([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0], 3));
-    g.setAttribute('skinIndex', new Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 4));
-    g.setAttribute('skinWeight', new Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
-    keep.geometry = g;
-    keep.material = new MeshBasicMaterial({ visible: false });
-    keep.morphTargetInfluences = undefined;
-    keep.morphTargetDictionary = undefined;
-  }
+  for (const m of meshes) m.removeFromParent();
   return root;
 }
 

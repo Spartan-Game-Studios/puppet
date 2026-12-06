@@ -124,7 +124,26 @@ export function poseToBind(root: Object3D, nodes: Map<string, Object3D>): boolea
     if (!skeleton && m.isSkinnedMesh && m.skeleton.bones.some((b) => want.has(b))) skeleton = m.skeleton;
   });
   if (!skeleton) return false;
-  (skeleton as Skeleton).pose();
+  // Not Skeleton.pose(): it takes a bone whose parent is not a joint of this
+  // skin (an Armature node, a neck when only the head is skinned) to sit
+  // under the identity, so it lands its world matrix as its local one and
+  // the rest pose comes out turned or scaled by everything above it.
+  const sk = skeleton as Skeleton;
+  const depth = (o: Object3D) => {
+    let d = 0;
+    for (let p = o.parent; p; p = p.parent) d++;
+    return d;
+  };
+  const order = sk.bones.map((b, i) => [b, i] as const).sort((x, y) => depth(x[0]) - depth(y[0]));
+  root.updateMatrixWorld(true);
+  const world = new Matrix4();
+  for (const [b, i] of order) {
+    if (!sk.boneInverses[i]) continue;
+    world.copy(sk.boneInverses[i]).invert();
+    const local = b.parent ? b.parent.matrixWorld.clone().invert().multiply(world) : world.clone();
+    local.decompose(b.position, b.quaternion, b.scale);
+    b.updateMatrixWorld(true);
+  }
   return true;
 }
 

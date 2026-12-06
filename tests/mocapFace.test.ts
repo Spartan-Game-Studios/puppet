@@ -32,6 +32,7 @@ const { bakeTake } = await import('../src/mocap/bake');
 const { parseClipFile } = await import('../src/anim/library');
 const { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js');
 const { arkitIndex, newRigEntry, applyToRig, exportRigGlb } = await import('../src/mocap/rigs');
+const { prepareRig } = await import('../src/anim/retargetToRig');
 
 const JAW = ARKIT_NAMES.indexOf('jawOpen');
 const BLINK_L = ARKIT_NAMES.indexOf('eyeBlinkLeft');
@@ -71,6 +72,13 @@ async function rigWithFace(): Promise<ArrayBuffer> {
   mesh.bind(new Skeleton([head]));
   scene.add(mesh);
   return (await new GLTFExporter().parseAsync(scene, { binary: true })) as ArrayBuffer;
+}
+
+/** The names of every node some skin lists as a joint (what Blender, Unity, Unreal make armature bones of). */
+function skinJoints(glb: ArrayBuffer): Set<string> {
+  const len = new DataView(glb).getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(glb, 20, len))) as { nodes: { name?: string }[]; skins?: { joints: number[] }[] };
+  return new Set((json.skins ?? []).flatMap((s) => s.joints.map((j) => json.nodes[j].name ?? '')));
 }
 
 describe('mocap: the face', () => {
@@ -121,6 +129,11 @@ describe('mocap: the face', () => {
 
     const { loaded } = await newRigEntry('Face.glb', 'glb', await rigWithFace());
     expect(loaded.face.found).toBe(2);
+    // From the GLB only the head is a joint (its neck is a plain node): the
+    // rest pose must still be the rig's own, not tipped over.
+    const ref = prepareRig(unrealRig().scene);
+    expect(loaded.target.basis.angleTo(ref.basis)).toBeLessThan(1e-3);
+    expect(loaded.target.hipHeight).toBeCloseTo(ref.hipHeight, 3);
     const clip = applyToRig(baked.clip, loaded, 'off');
     const glb = await exportRigGlb(loaded, clip, { name: 'Talk', face: baked.arkit });
     const file = await parseClipFile(glb, 'glb');
@@ -142,7 +155,21 @@ describe('mocap: the face', () => {
     expect(track.values[15 * count + smileMorph]).toBeCloseTo(0.25, 4); // not ARKit: keeps its weight
 
     // Skeleton only: no meshes, so no face track.
-    const skel = await parseClipFile(await exportRigGlb(loaded, clip, { skeletonOnly: true, face: baked.arkit }), 'glb');
+    const skelGlb = await exportRigGlb(loaded, clip, { skeletonOnly: true, face: baked.arkit });
+    const skel = await parseClipFile(skelGlb, 'glb');
     expect(skel.clips[0].tracks.some((tr) => tr.name.endsWith('.morphTargetInfluences'))).toBe(false);
+
+    // The head mesh is skinned to the head alone; every mapped bone must still
+    // be a joint, or tools import the rest as empties instead of an armature.
+    const mapped = [...loaded.target.nodes.values()].map((n) => n.name);
+    expect(mapped.length).toBeGreaterThan(15);
+    for (const bytes of [glb, skelGlb]) {
+      const joints = skinJoints(bytes);
+      expect(mapped.filter((n) => !joints.has(n))).toEqual([]);
+    }
+    // And the rig itself is left as it was.
+    let skinned = 0;
+    loaded.root.traverse((o) => (skinned += (o as { isSkinnedMesh?: boolean }).isSkinnedMesh ? 1 : 0));
+    expect(skinned).toBe(1);
   });
 });
