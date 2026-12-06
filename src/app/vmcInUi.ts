@@ -7,7 +7,7 @@
  *   const vmcIn = mountVmcIn({ settings, persist, avatar: () => avatar, mount });
  */
 import { t, type Key } from '../i18n';
-import { REGIONS, VmcInput, type Region, type VmcInFrame } from '../vmc/vmcInput';
+import { faceCameraTorso, REGIONS, VmcInput, type Region, type VmcInFrame } from '../vmc/vmcInput';
 import { isTauri, vmcInConfigure, vmcInPoll, vmcInStatus, type VmcInStatus } from './platform';
 import type { Settings } from './settings';
 import type { Avatar } from '../scene/avatar';
@@ -59,13 +59,15 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
         <div class="seg vi-region" data-region="${r}" role="radiogroup" aria-label="${t(REGION_KEY[r])}">
           <button type="button" data-value="webcam">${t('vmcin.webcam')}</button><button type="button" data-value="vmc">VMC</button>
         </div></div>`,
-    ).join('')}`;
+    ).join('')}
+    <label class="check" title="${t('vmcin.faceCameraTitle')}"><input type="checkbox" class="vi-face-camera" /><span>${t('vmcin.faceCamera')}</span></label>`;
   const q = <T extends HTMLElement>(sel: string) => root.querySelector(sel) as T;
   const enabled = q<HTMLInputElement>('.vi-enabled');
   const port = q<HTMLInputElement>('.vi-port');
   const lan = q<HTMLInputElement>('.vi-lan');
   const state = q<HTMLElement>('.vi-state');
   const got = q<HTMLElement>('.vi-got');
+  const faceCamera = q<HTMLInputElement>('.vi-face-camera');
 
   let status: VmcInStatus | null = null;
   let error = '';
@@ -78,6 +80,7 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
     enabled.checked = s.vmcIn.enabled;
     port.value = String(s.vmcIn.port);
     lan.checked = s.vmcIn.lan;
+    faceCamera.checked = s.vmcIn.faceCamera;
     for (const seg of root.querySelectorAll<HTMLElement>('.vi-region')) {
       const v = s.vmcIn.regions[seg.dataset.region as Region];
       for (const b of seg.querySelectorAll<HTMLElement>('button')) b.classList.toggle('on', b.dataset.value === v);
@@ -128,6 +131,10 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
     deps.persist();
     apply();
   });
+  faceCamera.addEventListener('change', () => {
+    s.vmcIn.faceCamera = faceCamera.checked;
+    deps.persist();
+  });
   lan.addEventListener('change', () => {
     s.vmcIn.lan = lan.checked;
     deps.persist();
@@ -168,6 +175,7 @@ export function mountVmcIn(deps: VmcInDeps): VmcIn {
           .finally(() => (polling = false));
       }
       if (a) a.external = s.vmcIn.enabled && !stopped ? input.pose(s.vmcIn.regions, a) : null;
+      if (a?.external && s.vmcIn.faceCamera) faceCameraTorso(a.external.bones);
     },
     inject(frame) {
       input.set(frame);

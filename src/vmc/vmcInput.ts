@@ -118,3 +118,45 @@ export class VmcInput {
     return bones.size || expressions?.size ? { bones, expressions } : null;
   }
 }
+
+/**
+ * A global rotation without its turn about the vertical, leaning (forward,
+ * back, sideways) kept: avatar space, +Y up. Body trackers without a
+ * magnetometer (SlimeVR's 6-axis IMUs) drift in yaw, so between resets the
+ * avatar slowly turns away from the camera; KEEP THE BODY FACING THE CAMERA
+ * applies this down the torso (faceCameraTorso).
+ */
+export function withoutHeading(q: Quaternion): Quaternion {
+  // Swing-twist: the twist about +Y is (w, 0, y, 0); what's left is the lean.
+  const twist = new Quaternion(0, q.y, 0, q.w);
+  if (twist.lengthSq() < 1e-12) return q.clone(); // upside down: no heading to speak of
+  return twist.normalize().invert().multiply(q);
+}
+
+/** The torso, root first: each bone's local rotation is relative to the one before. */
+export const TORSO_CHAIN = ['hips', 'spine', 'chest', 'upperChest'] as const;
+
+/**
+ * KEEP THE BODY FACING THE CAMERA over the whole torso, in place. Each tracker
+ * drifts at its own rate, so removing the hips' turn alone leaves the chest
+ * twisting away with its own drift (measured with the SlimeVR rig: at
+ * 120 deg/min the shoulders were side-on after 12 s while the hips faced
+ * forward). So every torso bone's *global* turn about the vertical goes,
+ * leaning stays, and the locals are rebuilt down the chain. A deliberate
+ * shoulder twist goes too; the legs keep their rotations relative to the
+ * hips (knees apart is real motion), arms and head are not touched.
+ * Bones missing from `bones` keep the avatar's own pose; the chain stops there.
+ */
+export function faceCameraTorso(bones: Map<string, Quaternion>): void {
+  let parentRaw = new Quaternion(); // global rotation of the previous bone, as received
+  let parentFixed = new Quaternion(); // ...and with its heading removed
+  for (const b of TORSO_CHAIN) {
+    const local = bones.get(b);
+    if (!local) return;
+    const raw = parentRaw.clone().multiply(local);
+    const fixed = withoutHeading(raw);
+    bones.set(b, parentFixed.clone().invert().multiply(fixed));
+    parentRaw = raw;
+    parentFixed = fixed;
+  }
+}

@@ -49,4 +49,6 @@ VPuppet también puede **recibir** VMC: los trackers corporales o una app del m�
 
 ESTADO muestra RECIBIENDO con la frecuencia y el emisor, y LLEGAN cuántos huesos y blendshapes llegan. Si el emisor se detiene medio segundo, esas partes vuelven a la cámara web o a la pose de reposo. Los huesos VMC tienen prioridad sobre las animaciones de reposo y los gestos. Los blendshapes se emparejan por nombre ARKit, nombre de clip VRM 0.x (A, Joy, Blink_L) o los nombres de expresión del propio modelo.
 
+**MANTENER EL CUERPO MIRANDO A LA CÁMARA** (activado por defecto): los trackers corporales como SlimeVR se desvían de lado entre reinicios, así que el avatar iría girándose poco a poco. Esto mantiene la cadera y el pecho mirando a la cámara y conserva las inclinaciones; las piernas se mueven libremente. Desactívalo si giras o tuerces el cuerpo a propósito.
+
 ¿Aún no tienes trackers? `node scripts/vmc-send.mjs sit` (o `walk`, `squat`, `lean`, `face`, `all`) en el repositorio del código envía un movimiento de prueba.
