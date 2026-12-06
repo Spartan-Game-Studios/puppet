@@ -18,6 +18,8 @@ export interface ModalOptions {
   title: string;
   /** Nodes moved into the body. */
   content?: Iterable<Node>;
+  /** Centred on the window instead of docked right (SETTINGS: nothing on the stage to watch). */
+  center?: boolean;
   /** Button(s) that open it: they get .on / aria-expanded while it is open. */
   buttons?: HTMLElement[];
   onOpen?: () => void;
@@ -58,6 +60,7 @@ export function focusables(root: ParentNode): HTMLElement[] {
 export function createModal(o: ModalOptions): Modal {
   const el = cloneTpl<HTMLDialogElement>('tpl-modal');
   el.id = o.id;
+  if (o.center) el.classList.add('pm-center');
   el.setAttribute('aria-labelledby', `${o.id}-title`);
   el.querySelector('.idx')!.textContent = o.idx;
   const title = el.querySelector<HTMLElement>('.pm-title')!;

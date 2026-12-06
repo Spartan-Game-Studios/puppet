@@ -15,7 +15,8 @@
     "tauri": "tauri",
     "tauri:demo": "node scripts/stage-steam-redist.mjs && tauri build --features demo,steam --config src-tauri/tauri.demo.conf.json",
     "docs:dev": "pnpm --filter @vpuppet/docs dev",
-    "docs:build": "pnpm --filter @vpuppet/docs build"
+    "docs:build": "pnpm --filter @vpuppet/docs build",
+    "test:privacy": "node scripts/privacy-test.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

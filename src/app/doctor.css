@@ -11,7 +11,7 @@
 .doctor .doc-fix b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
 .doctor .doc-fix .from { color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doctor .doc-fix i { font-style: normal; font-size: 9px; font-weight: 800; padding: 1px 5px; border: var(--thin); }
-.doctor .doc-fix i.create { background: var(--accent); }
+.doctor .doc-fix i.create { background: var(--accent); color: var(--on-accent); }
 .doctor fieldset { border: 0; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .doctor fieldset:disabled { opacity: 0.45; }
 .doctor .doc-out { margin-top: 12px; }

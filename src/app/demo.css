@@ -10,7 +10,7 @@
   display: flex; align-items: center; gap: 12px; padding: 8px 16px;
   border-bottom: var(--rule); background: var(--white); font-weight: 800; font-size: 12px; letter-spacing: 0.06em;
 }
-.demo-banner.ended { background: var(--accent); color: var(--ink); }
+.demo-banner.ended { background: var(--accent); color: var(--on-accent); }
 .demo-banner .demo-msg { flex: 1 1 auto; min-width: 0; }
 .demo-banner .btn { flex: none; }
 .demo-banner.ended .btn.accent { background: var(--ink); color: var(--white); }
@@ -20,7 +20,7 @@
 
 .demo-lock {
   position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center;
-  padding: 16px; background: rgba(242, 242, 238, 0.92);
+  padding: 16px; background: color-mix(in srgb, var(--paper) 92%, transparent);
 }
 .demo-lock.hidden { display: none; }
 .demo-card { max-width: 520px; border: var(--rule); background: var(--white); padding: 20px 24px; }
@@ -28,5 +28,5 @@
 .demo-card h2 .idx { color: var(--accent); margin-right: 10px; }
 .demo-card p { margin: 0 0 12px; line-height: 1.5; font-size: 13px; }
 .demo-card .btns { display: flex; gap: 10px; margin-top: 16px; }
-.demo-card .btn.accent, .demo-banner .btn.accent { background: var(--accent); color: var(--ink); }
+.demo-card .btn.accent, .demo-banner .btn.accent { background: var(--accent); color: var(--on-accent); }
 .demo-card .btn.accent:hover, .demo-banner .btn.accent:hover { background: var(--ink); color: var(--white); }

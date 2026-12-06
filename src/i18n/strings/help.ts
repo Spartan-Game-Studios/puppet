@@ -20,10 +20,10 @@ export const en = {
   'help.saved': 'SAVED: {path}',
   'help.openDiscord': 'OPEN DISCORD',
   'help.preview': 'WHAT’S IN THE REPORT',
-  'help.crashTitle': 'CRASH REPORTS',
-  'help.crashOn': 'Crash reports are on.',
-  'help.crashOff': 'Crash reports are off.',
-  'help.crashSettings': 'CRASH REPORT SETTINGS',
+  'help.crashTitle': 'DIAGNOSTIC DATA',
+  'help.crashOn': 'Diagnostic data is on.',
+  'help.crashOff': 'Diagnostic data is off.',
+  'help.crashSettings': 'DIAGNOSTIC DATA SETTINGS',
   'help.privacy':
     'The report holds your system details and VPuppet’s recent log. No models, images or camera frames, and your user name is taken out of file paths. Nothing is sent until you paste or attach it yourself.',
 } as const;
@@ -47,10 +47,10 @@ export const ru: Tr<typeof en> = {
   'help.saved': 'СОХРАНЕНО: {path}',
   'help.openDiscord': 'ОТКРЫТЬ DISCORD',
   'help.preview': 'ЧТО ВХОДИТ В ОТЧЁТ',
-  'help.crashTitle': 'ОТЧЁТЫ О СБОЯХ',
-  'help.crashOn': 'Отчёты о сбоях включены.',
-  'help.crashOff': 'Отчёты о сбоях выключены.',
-  'help.crashSettings': 'НАСТРОЙКИ ОТЧЁТОВ О СБОЯХ',
+  'help.crashTitle': 'ДИАГНОСТИЧЕСКИЕ ДАННЫЕ',
+  'help.crashOn': 'Отправка диагностических данных включена.',
+  'help.crashOff': 'Отправка диагностических данных выключена.',
+  'help.crashSettings': 'НАСТРОЙКИ ДИАГНОСТИЧЕСКИХ ДАННЫХ',
   'help.privacy':
     'В отчёте — сведения о вашей системе и недавний журнал VPuppet. Никаких моделей, изображений или кадров с камеры, а ваше имя пользователя убрано из путей к файлам. Ничего не отправляется, пока вы сами не вставите или не прикрепите отчёт.',
 };
@@ -74,10 +74,10 @@ export const zhCN: Tr<typeof en> = {
   'help.saved': '已保存：{path}',
   'help.openDiscord': '打开 DISCORD',
   'help.preview': '报告包含的内容',
-  'help.crashTitle': '崩溃报告',
-  'help.crashOn': '崩溃报告已开启。',
-  'help.crashOff': '崩溃报告已关闭。',
-  'help.crashSettings': '崩溃报告设置',
+  'help.crashTitle': '诊断数据',
+  'help.crashOn': '诊断数据已开启。',
+  'help.crashOff': '诊断数据已关闭。',
+  'help.crashSettings': '诊断数据设置',
   'help.privacy': '报告包含你的系统信息和 VPuppet 的近期日志。不含模型、图片或摄像头画面，文件路径中的用户名已被移除。在你自己粘贴或附加之前，不会发送任何内容。',
 };
 
@@ -100,10 +100,10 @@ export const es: Tr<typeof en> = {
   'help.saved': 'GUARDADO: {path}',
   'help.openDiscord': 'ABRIR DISCORD',
   'help.preview': 'QUÉ CONTIENE EL INFORME',
-  'help.crashTitle': 'INFORMES DE FALLOS',
-  'help.crashOn': 'Los informes de fallos están activados.',
-  'help.crashOff': 'Los informes de fallos están desactivados.',
-  'help.crashSettings': 'AJUSTES DE INFORMES DE FALLOS',
+  'help.crashTitle': 'DATOS DE DIAGNÓSTICO',
+  'help.crashOn': 'Los datos de diagnóstico están activados.',
+  'help.crashOff': 'Los datos de diagnóstico están desactivados.',
+  'help.crashSettings': 'AJUSTES DE DATOS DE DIAGNÓSTICO',
   'help.privacy':
     'El informe contiene los datos de tu sistema y el registro reciente de VPuppet. Ni modelos, ni imágenes, ni fotogramas de la cámara, y tu nombre de usuario se quita de las rutas de archivo. No se envía nada hasta que tú lo pegues o adjuntes.',
 };

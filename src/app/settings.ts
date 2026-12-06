@@ -11,6 +11,7 @@ import { DEFAULT_ANIM, type AnimSettings } from '../anim/player';
 import type { ClipOptions } from '../anim/catalog';
 import { defaultBindings, type Binding } from '../input/bindings';
 import { DEFAULT_LIPSYNC, type LipSyncSettings } from '../audio/lipsync';
+import { DEFAULT_A11Y, DEFAULT_DISPLAY, type A11yPrefs, type DisplayPrefs } from './appSettings';
 
 export type Resolution = '640x480' | '1280x720' | '1920x1080';
 export type BackgroundKind = 'color' | 'transparent' | 'image' | 'environment';
@@ -53,6 +54,9 @@ export interface Settings {
   hotkeys: { bindings: Binding[]; global: boolean };
   /** 09 LIP SYNC (src/audio). */
   lipsync: LipSyncSettings;
+  /** SETTINGS: DISPLAY and ACCESSIBILITY (src/app/appSettings.ts). */
+  display: DisplayPrefs;
+  a11y: A11yPrefs;
 }
 
 export function defaultSettings(): Settings {
@@ -82,6 +86,8 @@ export function defaultSettings(): Settings {
     anim: { ...DEFAULT_ANIM, clipOptions: {} },
     hotkeys: { bindings: defaultBindings(), global: false },
     lipsync: { ...DEFAULT_LIPSYNC },
+    display: { ...DEFAULT_DISPLAY },
+    a11y: { ...DEFAULT_A11Y },
   };
 }
 

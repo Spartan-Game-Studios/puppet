@@ -1,10 +1,12 @@
 /**
- * SETTINGS window, CRASH REPORTS section: what VPuppet may send to Sentry
- * (src/app/crash.ts), and the question asked at start-up until the user
- * answers it with "don't ask again".
+ * SETTINGS window, DIAGNOSTIC DATA: whether VPuppet sends error reports to
+ * Sentry (src/app/crash.ts) and what goes with them, as three presets (FULL
+ * DATA, RESTRICTED, ANONYMIZED) or section by section and item by item
+ * (system details, versions, logs, usage sessions); and the question asked at start-up until the user answers it
+ * with "don't ask again".
  */
-import { t } from '../i18n';
-import type { CrashPrefs } from './crash';
+import { t, type Key } from '../i18n';
+import { applyPreset, DIAG_SECTIONS, presetOf, type CrashPrefs, type DiagItem, type DiagPreset, type DiagSection } from './crash';
 
 export interface PrivacyDeps {
   /** Whether this build can send at all (has a DSN). */
@@ -14,20 +16,48 @@ export interface PrivacyDeps {
   changed(): Promise<void>;
 }
 
-const SUB = ['system', 'log', 'sessions'] as const;
+const PRESETS: [DiagPreset, Key, Key][] = [
+  ['full', 'settings.presetFull', 'settings.presetFullHint'],
+  ['restricted', 'settings.presetRestricted', 'settings.presetRestrictedHint'],
+  ['anonymized', 'settings.presetAnon', 'settings.presetAnonHint'],
+];
+/** Section switches, top to bottom, with their title and description. */
+const SECTIONS: [DiagSection | 'sessions', Key, Key][] = [
+  ['system', 'settings.system', 'settings.systemHint'],
+  ['versions', 'settings.versions', 'settings.versionsHint'],
+  ['log', 'settings.log', 'settings.logHint'],
+  ['sessions', 'settings.sessions', 'settings.sessionsHint'],
+];
 
-/** Fill the SETTINGS window's CRASH REPORTS block. `render()` re-reads the prefs. */
+/** An on/off switch (a checkbox with role="switch"). */
+const toggle = (attr: string, label: string, cls = 'switch') => `<input type="checkbox" role="switch" class="${cls}" ${attr} aria-label="${label}" />`;
+
+/** Fill the SETTINGS window's DIAGNOSTIC DATA pane. `render()` re-reads the prefs. */
 export function mountPrivacy(root: HTMLElement, deps: PrivacyDeps): { render(): void } {
-  const row = (key: string, label: string, hint: string, sub = false) => `
-    <label class="check privacy-row${sub ? ' sub' : ''}"><input type="checkbox" data-pref="${key}" />
-      <span><b>${label}</b><small>${hint}</small></span></label>`;
+  const item = (i: DiagItem) => `
+      <li><label class="diag-item">
+        <span><b>${t(`settings.item_${i}` as Key)}</b><small>${t(`settings.item_${i}Hint` as Key)}</small></span>
+        ${toggle(`data-item="${i}"`, t(`settings.item_${i}` as Key), 'switch small')}
+      </label></li>`;
+  const section = ([key, title, hint]: (typeof SECTIONS)[number]) => `
+    <section class="diag-part" data-part="${key}">
+      <div class="diag-head"><h3>${t(title)}</h3>${toggle(`data-pref="${key}"`, t(title))}</div>
+      <p>${t(hint)}</p>
+      ${key === 'sessions' ? '' : `<ul class="diag-items">${DIAG_SECTIONS[key].map(item).join('')}</ul>`}
+    </section>`;
   root.innerHTML = `
-    <h2><span class="idx">01</span><span>${t('settings.crashTitle')}</span></h2>
+    <h2><span class="idx">04</span><span>${t('settings.crashTitle')}</span></h2>
     <p class="privacy-copy">${t('settings.crashIntro')}</p>
-    ${row('enabled', t('settings.enabled'), t('settings.enabledHint'))}
-    ${row('system', t('settings.system'), t('settings.systemHint'), true)}
-    ${row('log', t('settings.log'), t('settings.logHint'), true)}
-    ${row('sessions', t('settings.sessions'), t('settings.sessionsHint'), true)}
+    <div class="diag-master">
+      <div><b>${t('settings.enabled')}</b><small>${t('settings.enabledHint')}</small></div>
+      ${toggle('data-pref="enabled"', t('settings.enabled'))}
+    </div>
+    <div class="set-field diag-presets"><span class="lbl">${t('settings.preset')}</span>
+      <div class="seg" role="radiogroup" aria-label="${t('settings.preset')}">
+        ${PRESETS.map(([v, l]) => `<button type="button" role="radio" data-preset="${v}">${t(l)}</button>`).join('')}
+      </div>
+      <small class="set-hint diag-preset-hint" aria-live="polite"></small></div>
+    ${SECTIONS.map(section).join('')}
     <p class="privacy-copy mute privacy-never">${t('settings.never')}</p>
     <label class="check privacy-ask"><input type="checkbox" data-pref="ask" /><span>${t('settings.askAgain')}</span></label>
     <p class="privacy-copy mute privacy-unavailable" hidden>${t('settings.unavailable')}</p>`;
@@ -35,29 +65,65 @@ export function mountPrivacy(root: HTMLElement, deps: PrivacyDeps): { render(): 
 
   function render(): void {
     const p = deps.prefs;
+    const live = deps.available && p.enabled;
     box('enabled').checked = p.enabled;
     box('enabled').disabled = !deps.available;
-    for (const k of SUB) {
-      box(k).checked = p[k];
-      box(k).disabled = !deps.available || !p.enabled;
+    for (const [key] of SECTIONS) {
+      const on = p[key];
+      box(key).checked = on;
+      box(key).disabled = !live;
+      root.querySelector(`[data-part="${key}"]`)!.classList.toggle('off', !live || !on);
+      if (key === 'sessions') continue;
+      for (const i of DIAG_SECTIONS[key]) {
+        const el = root.querySelector<HTMLInputElement>(`[data-item="${i}"]`)!;
+        el.checked = p.items[i];
+        el.disabled = !live || !on;
+      }
     }
+    const preset = presetOf(p);
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-preset]')) {
+      const on = b.dataset.preset === preset;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', String(on));
+      b.disabled = !live;
+    }
+    const hint = PRESETS.find(([v]) => v === preset)?.[2] ?? 'settings.presetCustomHint';
+    root.querySelector('.diag-preset-hint')!.textContent = t(hint);
+    root.querySelector('.diag-presets')!.classList.toggle('off', !live);
     box('ask').checked = !p.asked;
     box('ask').disabled = !deps.available;
     root.querySelector<HTMLElement>('.privacy-unavailable')!.hidden = deps.available;
   }
 
-  root.addEventListener('change', (e) => {
-    const el = e.target as HTMLInputElement;
-    const k = el.dataset.pref;
-    if (!k) return;
-    if (k === 'ask') deps.prefs.asked = !el.checked;
-    // Choosing here is an answer: don't ask again at start-up.
-    else {
-      (deps.prefs as unknown as Record<string, boolean>)[k] = el.checked;
-      deps.prefs.asked = true;
-    }
+  // Choosing anything here is an answer: don't ask again at start-up.
+  const commit = () => {
+    deps.prefs.asked = true;
     render();
     void deps.changed();
+  };
+  root.addEventListener('change', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.item) {
+      deps.prefs.items[el.dataset.item as DiagItem] = el.checked;
+      commit();
+      return;
+    }
+    const k = el.dataset.pref;
+    if (!k) return;
+    if (k === 'ask') {
+      deps.prefs.asked = !el.checked;
+      render();
+      void deps.changed();
+      return;
+    }
+    (deps.prefs as unknown as Record<string, boolean>)[k] = el.checked;
+    commit();
+  });
+  root.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-preset]');
+    if (!b || b.disabled) return;
+    applyPreset(deps.prefs, b.dataset.preset as DiagPreset);
+    commit();
   });
   render();
   return { render };
