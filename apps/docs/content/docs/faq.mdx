@@ -103,4 +103,11 @@ The report holds VPuppet's version, your system (OS, Linux distro and session, G
 
 ### What are crash reports?
 
-With **SEND CRASH REPORTS AUTOMATICALLY** on (in the HELP window, off by default), VPuppet sends errors to its developers through [Sentry](https://sentry.io): the error, VPuppet's version, your system details and the recent log, with the same privacy rules as a bug report and no IP address. Turn it off at any time.
+When VPuppet hits an error, it can send a report to its developers through [Sentry](https://sentry.io). It's off until you say yes: the first time VPuppet starts, it asks, and you can tick **Remember my choice and don't ask again**. In **SETTINGS** (⚙ in the top bar) you can turn crash reports on or off at any time and choose what goes with each error:
+
+- **SEND CRASH REPORTS**: the error, where in VPuppet it happened, and VPuppet's version.
+- **INCLUDE SYSTEM DETAILS**: operating system and version, CPU, graphics card, language and time zone.
+- **INCLUDE THE RECENT LOG**: VPuppet's last status messages, with your user name taken out of file paths.
+- **SEND USAGE SESSIONS**: one anonymous ping per launch saying whether VPuppet started and closed cleanly.
+
+Never sent: your models, images, camera or microphone, IP address or location, or anything else that identifies you.

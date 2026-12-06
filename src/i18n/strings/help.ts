@@ -21,9 +21,9 @@ export const en = {
   'help.openDiscord': 'OPEN DISCORD',
   'help.preview': 'WHAT’S IN THE REPORT',
   'help.crashTitle': 'CRASH REPORTS',
-  'help.crash': 'SEND CRASH REPORTS AUTOMATICALLY',
-  'help.crashCopy': 'When VPuppet hits an error, it sends the error, VPuppet’s version, your system details and the recent log to the developers (through Sentry). No models, images or camera frames, no IP address, and user names are taken out of file paths.',
-  'help.crashUnavailable': 'Crash reports aren’t part of this build.',
+  'help.crashOn': 'Crash reports are on.',
+  'help.crashOff': 'Crash reports are off.',
+  'help.crashSettings': 'CRASH REPORT SETTINGS',
   'help.privacy':
     'The report holds your system details and VPuppet’s recent log. No models, images or camera frames, and your user name is taken out of file paths. Nothing is sent until you paste or attach it yourself.',
 } as const;
@@ -48,9 +48,9 @@ export const ru: Tr<typeof en> = {
   'help.openDiscord': 'ОТКРЫТЬ DISCORD',
   'help.preview': 'ЧТО ВХОДИТ В ОТЧЁТ',
   'help.crashTitle': 'ОТЧЁТЫ О СБОЯХ',
-  'help.crash': 'ОТПРАВЛЯТЬ ОТЧЁТЫ О СБОЯХ АВТОМАТИЧЕСКИ',
-  'help.crashCopy': 'Когда в VPuppet происходит ошибка, он отправляет разработчикам (через Sentry) саму ошибку, версию VPuppet, сведения о системе и недавний журнал. Никаких моделей, изображений или кадров с камеры, никакого IP-адреса, а имена пользователей убраны из путей к файлам.',
-  'help.crashUnavailable': 'В этой сборке отчётов о сбоях нет.',
+  'help.crashOn': 'Отчёты о сбоях включены.',
+  'help.crashOff': 'Отчёты о сбоях выключены.',
+  'help.crashSettings': 'НАСТРОЙКИ ОТЧЁТОВ О СБОЯХ',
   'help.privacy':
     'В отчёте — сведения о вашей системе и недавний журнал VPuppet. Никаких моделей, изображений или кадров с камеры, а ваше имя пользователя убрано из путей к файлам. Ничего не отправляется, пока вы сами не вставите или не прикрепите отчёт.',
 };
@@ -75,9 +75,9 @@ export const zhCN: Tr<typeof en> = {
   'help.openDiscord': '打开 DISCORD',
   'help.preview': '报告包含的内容',
   'help.crashTitle': '崩溃报告',
-  'help.crash': '自动发送崩溃报告',
-  'help.crashCopy': '当 VPuppet 出错时，会通过 Sentry 向开发者发送错误本身、VPuppet 版本、你的系统信息和近期日志。不含模型、图片或摄像头画面，不含 IP 地址，文件路径中的用户名会被移除。',
-  'help.crashUnavailable': '此版本不包含崩溃报告。',
+  'help.crashOn': '崩溃报告已开启。',
+  'help.crashOff': '崩溃报告已关闭。',
+  'help.crashSettings': '崩溃报告设置',
   'help.privacy': '报告包含你的系统信息和 VPuppet 的近期日志。不含模型、图片或摄像头画面，文件路径中的用户名已被移除。在你自己粘贴或附加之前，不会发送任何内容。',
 };
 
@@ -101,9 +101,9 @@ export const es: Tr<typeof en> = {
   'help.openDiscord': 'ABRIR DISCORD',
   'help.preview': 'QUÉ CONTIENE EL INFORME',
   'help.crashTitle': 'INFORMES DE FALLOS',
-  'help.crash': 'ENVIAR INFORMES DE FALLOS AUTOMÁTICAMENTE',
-  'help.crashCopy': 'Cuando VPuppet encuentra un error, envía a los desarrolladores (a través de Sentry) el error, la versión de VPuppet, los datos de tu sistema y el registro reciente. Ni modelos, ni imágenes, ni fotogramas de la cámara, ni tu dirección IP, y los nombres de usuario se quitan de las rutas de archivo.',
-  'help.crashUnavailable': 'Esta versión no incluye informes de fallos.',
+  'help.crashOn': 'Los informes de fallos están activados.',
+  'help.crashOff': 'Los informes de fallos están desactivados.',
+  'help.crashSettings': 'AJUSTES DE INFORMES DE FALLOS',
   'help.privacy':
     'El informe contiene los datos de tu sistema y el registro reciente de VPuppet. Ni modelos, ni imágenes, ni fotogramas de la cámara, y tu nombre de usuario se quita de las rutas de archivo. No se envía nada hasta que tú lo pegues o adjuntes.',
 };

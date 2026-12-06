@@ -68,8 +68,9 @@ import { createModal, openModal, type Modal } from './app/modal';
 import { mountCardSection } from './app/ui';
 import { PadNav } from './app/padNav';
 import { mcpLog, mountMcpBridge } from './app/mcpBridge';
-import { mountHelp, systemInfo } from './app/help';
-import { applyCrashReports, crashReportsAvailable, crashSetting } from './app/crash';
+import { gpuName, mountHelp, systemInfo } from './app/help';
+import { applyCrashReports, crashPrefs, crashReportsAvailable, shouldAskAtStart } from './app/crash';
+import { askCrashReports, crashPromptOpen, mountPrivacy } from './app/privacy';
 import { mountVmcIn } from './app/vmcInUi';
 import { applyDom, locale, t, LOCALE_NAMES, LOCALES, setLocale, type Locale } from './i18n';
 
@@ -987,6 +988,8 @@ if (motion) motion.hotkeys.ui = padNav;
 /** Stage shortcut key -> settings modal. */
 const MODAL_KEYS: Record<string, string> = { b: 'scene', f: 'face', p: 'physics', a: 'motion', k: 'hotkeys', s: 'lipsync', n: 'vmc', f1: 'help' };
 window.addEventListener('keydown', (e) => {
+  // The start-up crash-report question is up: it has the keyboard.
+  if (crashPromptOpen()) return;
   // A modal is open: Esc (or its own key) closes it; stage shortcuts wait.
   const m = openModal();
   if (m) {
@@ -1275,24 +1278,42 @@ const mcp = mountMcpBridge({
   t,
 });
 
+// ---------------------------------------------------------------- SETTINGS: crash reports (Sentry)
+const crash = crashPrefs(settings);
+// Release and environment for crash reports: the app's version, and dev / demo / full;
+// plus the system summary sent with an error when the user allows system details.
+const crashTag = systemInfo().then((i) => ({
+  release: i?.app_version ?? 'dev',
+  env: import.meta.env.DEV ? 'dev' : i?.demo_build ? 'demo' : 'full',
+  system: i ? { os: i.os, os_version: i.os_version, distro: i.distro, arch: i.arch, session: i.session, appimage: i.appimage, steam: i.steam, gpu: gpuName() } : { gpu: gpuName() },
+}));
+const applyCrash = async () => {
+  const c = await crashTag;
+  await applyCrashReports(crash, c.release, c.env, c.system);
+};
+const privacyDeps = {
+  available: crashReportsAvailable,
+  prefs: crash,
+  changed: async () => {
+    persist();
+    privacy.render();
+    await applyCrash();
+  },
+};
+const privacy = mountPrivacy($('privacy-block'), privacyDeps);
+void applyCrash();
+// First start (and every start until "don't ask again"): ask.
+if (shouldAskAtStart(crash)) void askCrashReports(privacyDeps);
+
 // ---------------------------------------------------------------- HELP (F1): Discord, REPORT A BUG
-const crash = crashSetting(settings);
-// Release and environment for crash reports: the app's version, and dev / demo / full.
-const crashTag = systemInfo().then((i) => ({ release: i?.app_version ?? 'dev', env: import.meta.env.DEV ? 'dev' : i?.demo_build ? 'demo' : 'full' }));
-void crashTag.then((c) => applyCrashReports(crash.get(), c.release, c.env));
 const help = mountHelp($('help-block'), {
   mcp,
   openLink: (which, url) => home.library.backend.openLink(which, url),
   setStatus,
   crash: {
     available: crashReportsAvailable,
-    get: crash.get,
-    set: async (on) => {
-      crash.set(on);
-      persist();
-      const c = await crashTag;
-      await applyCrashReports(on, c.release, c.env);
-    },
+    get: () => crash.enabled,
+    openSettings: () => toggleModal('settings'),
   },
 });
 $('btn-help').addEventListener('click', () => void help.refresh());

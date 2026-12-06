@@ -371,3 +371,30 @@ dialog.pm > h2 .badge.ok { border-color: var(--white); }
 .help-block .help-privacy { font-size: 10px; line-height: 1.5; margin-top: 10px; color: var(--mute); }
 .help-block .row.btns { flex-wrap: wrap; gap: 6px; }
 .help-block .row.btns .btn { height: auto; min-height: 30px; padding-top: 5px; padding-bottom: 5px; white-space: normal; line-height: 1.25; flex: 1 1 auto; }
+
+/* SETTINGS (src/app/privacy.ts) and the start-up crash-report question. */
+.bar .settings-btn .gear { font-size: 14px; line-height: 1; }
+.bar .settings-btn .wide-only { margin-left: 6px; }
+.privacy-block .privacy-copy { margin: 4px 0 10px; font-size: 11px; line-height: 1.5; }
+.privacy-block .privacy-row { align-items: flex-start; margin: 10px 0; }
+.privacy-block .privacy-row input { margin-top: 2px; }
+.privacy-block .privacy-row.sub { margin-left: 22px; }
+.privacy-block .privacy-row b { display: block; }
+.privacy-block .privacy-row small { display: block; font-weight: 400; font-size: 10px; line-height: 1.45; color: var(--mute); margin-top: 2px; }
+.privacy-block .privacy-row:has(input:disabled) { opacity: 0.45; cursor: default; }
+.privacy-block .privacy-never { font-size: 10px; border-top: var(--thin); padding-top: 10px; margin-top: 14px; }
+.privacy-block .privacy-ask { margin-top: 10px; }
+dialog.crash-ask {
+  max-width: 520px; width: calc(100vw - 32px); border: var(--rule); background: var(--white); color: var(--ink);
+  padding: 20px 24px; font-family: inherit;
+}
+dialog.crash-ask::backdrop { background: rgba(242, 242, 238, 0.85); }
+dialog.crash-ask h2 { margin: 0 0 12px; font-size: 20px; font-weight: 800; letter-spacing: 0.08em; }
+dialog.crash-ask h2 .idx { color: var(--accent); margin-right: 10px; }
+dialog.crash-ask p { margin: 0 0 12px; line-height: 1.5; font-size: 13px; }
+dialog.crash-ask p.mute { font-size: 11px; color: var(--mute); }
+dialog.crash-ask .crash-ask-remember { margin: 14px 0 0; }
+dialog.crash-ask .btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
+dialog.crash-ask .btns .btn { height: auto; min-height: 34px; white-space: normal; flex: 1 1 auto; }
+dialog.crash-ask .btn.accent { background: var(--accent); color: var(--ink); }
+dialog.crash-ask .btn.accent:hover { background: var(--ink); color: var(--white); }

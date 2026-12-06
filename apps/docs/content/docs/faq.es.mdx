@@ -103,4 +103,11 @@ El informe contiene la versión de VPuppet, tu sistema (SO, distribución y sesi
 
 ### ¿Qué son los informes de fallos?
 
-Con **ENVIAR INFORMES DE FALLOS AUTOMÁTICAMENTE** activado (en la ventana AYUDA, desactivado por defecto), VPuppet envía los errores a sus desarrolladores a través de [Sentry](https://sentry.io): el error, la versión de VPuppet, los datos de tu sistema y el registro reciente, con las mismas reglas de privacidad que un informe de errores y sin tu dirección IP. Puedes desactivarlo en cualquier momento.
+Cuando VPuppet encuentra un error, puede enviar un informe a sus desarrolladores a través de [Sentry](https://sentry.io). Está desactivado hasta que digas que sí: la primera vez que VPuppet arranca, te lo pregunta, y puedes marcar **Recordar mi elección y no volver a preguntar**. En **AJUSTES** (⚙ en la barra superior) puedes activar o desactivar los informes en cualquier momento y elegir qué se envía con cada error:
+
+- **ENVIAR INFORMES DE FALLOS**: el error, en qué parte de VPuppet ocurrió y la versión de VPuppet.
+- **INCLUIR DATOS DEL SISTEMA**: sistema operativo y versión, CPU, tarjeta gráfica, idioma y zona horaria.
+- **INCLUIR EL REGISTRO RECIENTE**: los últimos mensajes de VPuppet, sin tu nombre de usuario en las rutas de archivo.
+- **ENVIAR SESIONES DE USO**: un aviso anónimo por cada inicio que indica si VPuppet arrancó y se cerró bien.
+
+Nunca se envían: tus modelos, imágenes, cámara o micrófono, tu dirección IP o ubicación, ni nada que te identifique.
