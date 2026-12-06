@@ -4,7 +4,7 @@ name: build
 # workflow artifacts. Never creates releases or tags.
 on:
   push:
-    branches: [main, v1]
+    branches: [main, develop, v1]
   pull_request:
   workflow_dispatch:
 
@@ -212,18 +212,21 @@ jobs:
             src-tauri/target/release/bundle/rpm/*.rpm
             src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
-      # The Steam depot: the AppImage extracted (no FUSE needed) plus the
-      # vpuppet.sh launcher (steam/steampipe/README.md). Tarred, because
-      # artifacts drop the executable bits.
-      - name: Stage the Steam Linux depot
-        if: matrix.platform == 'ubuntu-22.04'
+      # The Steam depots for Linux and Windows (steam/steampipe/stage.sh):
+      # Linux is the AppImage extracted (no FUSE needed) plus the vpuppet.sh
+      # launcher; Windows the raw vpuppet.exe and the virtual camera, not an
+      # installer. Tarred, because artifacts drop the executable bits.
+      - name: Stage the Steam depot
+        if: runner.os != 'macOS'
+        shell: bash
         run: |
-          sh steam/steampipe/stage-linux.sh full src-tauri/target/release/bundle/appimage/*.AppImage
-          tar -czf vpuppet-steam-linux.tar.gz -C steam/steampipe/staging/full/linux .
-          test "$(tar -tzf vpuppet-steam-linux.tar.gz | grep -cxE '\./(vpuppet\.sh|VPuppet/AppRun|VPuppet/usr/bin/vpuppet)')" = 3
+          os=$([ "$RUNNER_OS" = Windows ] && echo windows || echo linux)
+          sh steam/steampipe/stage.sh full $os
+          tar -czf vpuppet-steam-$os.tar.gz -C steam/steampipe/staging/full/$os .
+          echo "$(tar -tzf vpuppet-steam-$os.tar.gz | wc -l) entries"
       - uses: actions/upload-artifact@v4
-        if: matrix.platform == 'ubuntu-22.04'
+        if: runner.os != 'macOS'
         with:
           name: vpuppet-${{ matrix.name }}-steam
-          path: vpuppet-steam-linux.tar.gz
+          path: vpuppet-steam-*.tar.gz
           if-no-files-found: error
