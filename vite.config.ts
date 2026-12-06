@@ -16,7 +16,8 @@ export default defineConfig({
   worker: { format: 'es' },
   build: {
     target: 'es2022',
-    sourcemap: false,
+    // Hidden maps only when they'll go to Sentry (scripts/sentry-sourcemaps.mjs uploads, then deletes them).
+    sourcemap: process.env.SENTRY_AUTH_TOKEN || process.env.SENTRY_SOURCEMAPS === '1' ? 'hidden' : false,
     chunkSizeWarningLimit: 2000,
   },
   test: {

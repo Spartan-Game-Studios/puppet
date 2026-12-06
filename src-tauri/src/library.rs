@@ -249,10 +249,12 @@ fn reveal(file: &Path) -> Result<(), String> {
 
 /// The empty state's "where to get models" links, opened in the system browser.
 /// Only these three URLs can be opened.
-pub const HELP_LINKS: [(&str, &str); 3] = [
+pub const HELP_LINKS: [(&str, &str); 4] = [
     ("vroid-hub", "https://hub.vroid.com/en"),
     ("open-source-avatars", "https://www.opensourceavatars.com/"),
     ("vroid-studio", "https://vroid.com/en/studio"),
+    // The VPuppet community and bug reports (HELP window, src/app/help.ts).
+    ("discord", "https://discord.gg/VYNfZ9quAK"),
 ];
 
 #[tauri::command(async)]
