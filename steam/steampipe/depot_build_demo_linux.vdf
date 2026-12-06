@@ -10,7 +10,14 @@
 //   cp src-tauri/target-demo/release/bundle/appimage/VPuppet_*_amd64.AppImage \
 //      steam/steampipe/staging/demo/linux/VPuppet.AppImage
 //   chmod +x steam/steampipe/staging/demo/linux/VPuppet.AppImage
-// The AppImage carries its own WebKitGTK. Inside Steam's runtime container
+// The AppImage carries its own WebKitGTK and, with bundleMediaFramework
+// (tauri.conf.json), the GStreamer plugins WebKit needs to find a camera and
+// a microphone. Build it on a machine with gstreamer1.0-plugins-{base,good,bad},
+// gstreamer1.0-gl and gstreamer1.0-pipewire installed, and libgstsoup.so and
+// libgstwebrtc.so deleted from the system plugin folder (they link libsoup2,
+// which crashes WebKit), as CI does (.github/workflows/build.yml). Without the
+// plugins the webcam shows "no device was found amongst 0 devices".
+// Inside Steam's runtime container
 // FUSE may be unavailable: set the launch option's environment to
 // APPIMAGE_EXTRACT_AND_RUN=1 (or pass --appimage-extract-and-run) and test.
 "DepotBuild"

@@ -78,3 +78,4 @@ steamcmd +login <steam_build_account> \
 - **Universal or Apple-silicon-only Mac build.** The current local build is `aarch64` only.
 - **WebView2 on Windows**: Steam does not run Tauri's installer, so the WebView2 bootstrapper isn't run. Add an install script or an in-app check.
 - **Linux packaging**: AppImage (self-contained, FUSE question) vs. the extracted `.deb` tree (needs the system's WebKitGTK 4.1). Test the AppImage under the Steam client's runtime first.
+- **Linux webcam**: the AppImage must carry GStreamer's plugins (`bundleMediaFramework`, and the plugin packages installed on the build machine; see `depot_build_*_linux.vdf`). Without them WebKitGTK lists no cameras or microphones. Check the webcam in the packaged AppImage before uploading.

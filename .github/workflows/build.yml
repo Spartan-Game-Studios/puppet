@@ -92,11 +92,19 @@ jobs:
       HAS_APPLE_SIGNING: ${{ secrets.APPLE_CERTIFICATE != '' && secrets.PUPPET_APP_PROFILE != '' }}
     steps:
       - uses: actions/checkout@v4
+      # The GStreamer plugins are bundled into the AppImage (bundleMediaFramework in
+      # tauri.conf.json): without them WebKitGTK finds no camera or microphone
+      # (v4l2 and PulseAudio are in -good, PipeWire in -pipewire). Two are left
+      # out: souphttpsrc and webrtc link libsoup2, and WebKit (libsoup3) aborts
+      # when a plugin brings libsoup2 into its process.
       - name: Linux deps
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+            gstreamer1.0-gl gstreamer1.0-pipewire
+          sudo rm -f /usr/lib/*/gstreamer-1.0/libgstsoup.so /usr/lib/*/gstreamer-1.0/libgstwebrtc.so
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
