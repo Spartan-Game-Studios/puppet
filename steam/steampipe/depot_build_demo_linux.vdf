@@ -3,13 +3,14 @@
 // Puppet -> VPuppet rename), then run with steamcmd (see README.md).
 // Paths are relative to this file (steam/steampipe/); "../../" is the repo root.
 
-// Linux x86_64 depot (demo). Tauri names the AppImage with the version
-// (bundle/appimage/VPuppet_<VERSION>_amd64.AppImage), but the Steam launch
-// option needs a fixed name, so copy it to the staging folder first:
-//   mkdir -p steam/steampipe/staging/demo/linux
-//   cp src-tauri/target-demo/release/bundle/appimage/VPuppet_*_amd64.AppImage \
-//      steam/steampipe/staging/demo/linux/VPuppet.AppImage
-//   chmod +x steam/steampipe/staging/demo/linux/VPuppet.AppImage
+// Linux x86_64 depot (demo). Ships the AppImage EXTRACTED, plus the launcher
+// Steam runs (launch option: executable `vpuppet.sh`). An AppImage needs FUSE
+// to mount itself, which many systems lack ("No suitable fusermount binary
+// found"), and vpuppet.sh also takes Steam's old "scout" runtime libraries off
+// LD_LIBRARY_PATH (see linux/vpuppet.sh). Stage it on Linux:
+//   steam/steampipe/stage-linux.sh demo src-tauri/target-demo/release/bundle/appimage/VPuppet_*_amd64.AppImage
+// The demo's libsteam_api.so goes into VPuppet/usr/lib, where the binary
+// finds it (RUNPATH $ORIGIN/../lib).
 // The AppImage carries its own WebKitGTK and, with bundleMediaFramework
 // (tauri.conf.json), the GStreamer plugins WebKit needs to find a camera and
 // a microphone. Build it on a machine with gstreamer1.0-plugins-{base,good,bad},
@@ -17,9 +18,6 @@
 // libgstwebrtc.so deleted from the system plugin folder (they link libsoup2,
 // which crashes WebKit), as CI does (.github/workflows/build.yml). Without the
 // plugins the webcam shows "no device was found amongst 0 devices".
-// Inside Steam's runtime container
-// FUSE may be unavailable: set the launch option's environment to
-// APPIMAGE_EXTRACT_AND_RUN=1 (or pass --appimage-extract-and-run) and test.
 "DepotBuild"
 {
 	"DepotID" "<DEMO_DEPOT_ID_LINUX>"
@@ -27,16 +25,9 @@
 
 	"FileMapping"
 	{
-		"LocalPath" "steam/steampipe/staging/demo/linux/VPuppet.AppImage"
+		"LocalPath" "steam/steampipe/staging/demo/linux/*"
 		"DepotPath" "."
-	}
-	// Steamworks runtime for the `steam` cargo feature. It must be found at
-	// runtime: next to the AppImage with LD_LIBRARY_PATH set in the launch
-	// option, or bundled inside the AppImage (preferred; then delete this).
-	"FileMapping"
-	{
-		"LocalPath" "src-tauri/vendor/steam/libsteam_api.so"
-		"DepotPath" "."
+		"Recursive" "1"
 	}
 
 	// Licence files, required with every copy (MIT + third-party notices).

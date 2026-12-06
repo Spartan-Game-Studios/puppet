@@ -8,7 +8,7 @@
 | `app_build_demo.vdf` | the demo app `<DEMO_APP_ID>`: its three depots |
 | `depot_build_{full,demo}_windows.vdf` | `vpuppet.exe`, `softcam.dll` (+ licence); the demo also `steam_api64.dll` |
 | `depot_build_{full,demo}_macos.vdf` | the signed, notarized `VPuppet.app` |
-| `depot_build_{full,demo}_linux.vdf` | `VPuppet.AppImage` (staged under a fixed name); the demo also `libsteam_api.so` |
+| `depot_build_{full,demo}_linux.vdf` | the extracted AppImage (`VPuppet/`) and its launcher `vpuppet.sh`, staged by `stage-linux.sh`; the demo also `libsteam_api.so` inside it |
 | `.gitignore` | keeps `output/` (SteamPipe logs/cache) and `staging/` out of git |
 
 All paths are relative to this folder; `ContentRoot` is `../../`, the repo root.
@@ -37,7 +37,7 @@ spctl -a -vv src-tauri/target/release/bundle/macos/VPuppet.app
 xcrun stapler validate src-tauri/target/release/bundle/macos/VPuppet.app
 ```
 
-Linux: stage the AppImage under a fixed name (the commands are at the top of `depot_build_*_linux.vdf`).
+Linux: stage the depot with `stage-linux.sh` (on Linux; it extracts the AppImage, so FUSE isn't needed to run it, and adds the `linux/vpuppet.sh` launcher). CI does it for the full build: the `vpuppet-linux-x64-steam` artifact is the staged tree as `vpuppet-steam-linux.tar.gz`; extract it into `staging/full/linux/`.
 
 ## 2. Collect the artefacts on one machine
 
@@ -68,14 +68,14 @@ steamcmd +login <steam_build_account> \
 - Launch options (Installation → General), one per OS:
   - Windows: executable `vpuppet.exe`
   - macOS: executable `VPuppet.app`
-  - Linux: executable `VPuppet.AppImage`, with the environment variable `APPIMAGE_EXTRACT_AND_RUN=1` if FUSE isn't available in Steam's runtime (test this)
+  - Linux: executable `vpuppet.sh`, no arguments. Not `VPuppet.AppImage`: an AppImage needs FUSE (`fusermount`), which many systems lack, and run inside Steam's default scout runtime it picks up scout's old libraries (`undefined symbol: hb_ot_metrics_get_position`). The launcher runs the extracted tree and takes scout off `LD_LIBRARY_PATH`.
 - Never ship `steam_appid.txt` (excluded in every depot script); it is for development runs outside Steam only.
 
 ## Open questions to settle before the first upload
 
 - **Exact binary name** after the rename (`vpuppet.exe`? check `src-tauri/target/release/`).
-- **Linux: does the AppImage find `libsteam_api.so`** next to it? The binary links it by name; inside an AppImage the loader may not look beside the image. Test, or ship the extracted tree.
+- **Linux demo: `libsteam_api.so`** is staged into `VPuppet/usr/lib`, which the binary's RUNPATH (`$ORIGIN/../lib`) covers. Check the demo starts from Steam.
 - **Universal or Apple-silicon-only Mac build.** The current local build is `aarch64` only.
 - **WebView2 on Windows**: Steam does not run Tauri's installer, so the WebView2 bootstrapper isn't run. Add an install script or an in-app check.
-- **Linux packaging**: AppImage (self-contained, FUSE question) vs. the extracted `.deb` tree (needs the system's WebKitGTK 4.1). Test the AppImage under the Steam client's runtime first.
+- **Linux packaging**: settled on the extracted AppImage tree plus `vpuppet.sh` (see above). Test it from the Steam client on a real machine (a Steam Deck in desktop mode, and a desktop distro) before setting a build live.
 - **Linux webcam**: the AppImage must carry GStreamer's plugins (`bundleMediaFramework`, and the plugin packages installed on the build machine; see `depot_build_*_linux.vdf`). Without them WebKitGTK lists no cameras or microphones. Check the webcam in the packaged AppImage before uploading.

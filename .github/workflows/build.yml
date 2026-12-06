@@ -212,3 +212,18 @@ jobs:
             src-tauri/target/release/bundle/rpm/*.rpm
             src-tauri/target/release/bundle/appimage/*.AppImage
           if-no-files-found: error
+      # The Steam depot: the AppImage extracted (no FUSE needed) plus the
+      # vpuppet.sh launcher (steam/steampipe/README.md). Tarred, because
+      # artifacts drop the executable bits.
+      - name: Stage the Steam Linux depot
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sh steam/steampipe/stage-linux.sh full src-tauri/target/release/bundle/appimage/*.AppImage
+          tar -czf vpuppet-steam-linux.tar.gz -C steam/steampipe/staging/full/linux .
+          test "$(tar -tzf vpuppet-steam-linux.tar.gz | grep -cxE '\./(vpuppet\.sh|VPuppet/AppRun|VPuppet/usr/bin/vpuppet)')" = 3
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'ubuntu-22.04'
+        with:
+          name: vpuppet-${{ matrix.name }}-steam
+          path: vpuppet-steam-linux.tar.gz
+          if-no-files-found: error
