@@ -9,13 +9,15 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const on = !!process.env.SENTRY_AUTH_TOKEN || process.env.SENTRY_SOURCEMAPS === '1';
 if (!on) process.exit(0);
 
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 const release = `vpuppet@${version}`; // matches src/app/crash.ts and src-tauri/src/crash.rs
-const dist = new URL('../dist', import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows .pathname is /D:/..., which no tool can open.
+const dist = fileURLToPath(new URL('../dist', import.meta.url));
 
 let uploaded = false;
 try {
